@@ -30,8 +30,8 @@ const responses = {
   '/api/parent/attendance': attendance,
   '/api/announcements': [], '/api/school-calendar': calendar, '/api/exams/calendar': [],
 }
-function Primitive({ children, title, hint }) {
-  return React.createElement('div', null, title, hint, children)
+function Primitive({ children, title, hint, label }) {
+  return React.createElement('div', null, title, hint, label, children)
 }
 // Hooks (useColors, ...) return an empty object; everything else renders as a plain element.
 const primitives = new Proxy({}, { get: (_, name) => String(name).startsWith('use') ? () => ({}) : Primitive })
@@ -55,9 +55,10 @@ function compile(relative, overrides = {}) {
 const api = compile('src/lib/api.ts', { './request-cache': compile('src/lib/request-cache.ts') })
 const t = compile('src/lib/i18n.ts', { '@/stores/session': { useSession: () => ({}) } }).TRANSLATIONS.en
 const notices = compile('src/lib/notices.ts', { '@/lib/api': api, '@/lib/request-cache': compile('src/lib/request-cache.ts') })
+const chatLib = compile('src/lib/chat.ts')
 function render(screen, data = responses, has = f => f !== 'timetable') {
   const monthCalendar = compile('src/components/month-calendar.tsx', { 'react-native': primitives, 'lucide-react-native': primitives, '@/components/ui': primitives, '@/lib/i18n': { useT: () => t } })
-  const session = { useSession: () => ({ student, year: null, has }) }
+  const session = { useSession: () => ({ student, children: [student], selectChild() {}, year: null, has }) }
   const useApi = url => ({ data: url ? data[url.split('?')[0]] : null, error: null, status: null, loading: false, refreshing: false, refresh() {} })
   const noticeUi = compile('src/components/notices.tsx', {
     'react-native': primitives, 'lucide-react-native': primitives, '@/components/ui': primitives,
@@ -72,7 +73,7 @@ function render(screen, data = responses, has = f => f !== 'timetable') {
     '@/stores/session': session,
     '@/components/pay-sheet': { PaySheet: Primitive }, '@/lib/receipt': { receiptHtml() {}, shareReceipt() {} },
     '@/lib/api': api, '@/lib/books': { isDownloaded: () => false }, '@/lib/i18n': { useT: () => t },
-    '@/lib/use-api': { useApi },
+    '@/lib/use-api': { useApi }, '@/lib/chat': chatLib,
   }).default
   return renderToStaticMarkup(React.createElement(Component))
 }
@@ -194,4 +195,63 @@ test('Receipt combines every confirmed allocation under one receipt number and e
   assert.doesNotMatch(html, /Lab/)
   assert.match(html, /4278&lt;b&gt;/)
   assert.match(html, /6-A/)
+})
+
+// Teacher Chat (platform #558/#575): read-only for a parent.
+const contact = { key: '1-maths', studentId: 1, subject: 'Maths', name: 'Mrs Rao', className: null, online: false, muted: false, unread: 0,
+  waitingSince: null, lastMessageAt: '2026-11-28T09:00:00Z', sessions: 2, canStart: false }
+const thread = { id: 9, subject: 'Maths', title: 'Fractions homework', status: 'answered', student: 'Test child', studentId: 1, className: '6-A',
+  waitingSince: null, teacher: 'Mrs Rao', lastMessageAt: '2026-11-28T09:00:00Z', unread: 0, needsReview: false }
+test('Teacher chats lists the child’s teachers with subject and number of doubts', () => {
+  const html = render('src/app/teacher-chat.tsx', { '/api/parent/chat': { contacts: [contact], threads: [thread] } })
+  assert.match(html, /Test(&#x27;|')s teachers/)
+  assert.match(html, /Mrs Rao/)
+  assert.match(html, /Maths/)
+  assert.match(html, /2 doubts/)
+})
+test('A chat shows both sides read only, a removed message, a hidden one, and the report button', () => {
+  const view = { thread, canSend: false, closedReason: null,
+    cursors: { student: { deliveredId: 3, readId: 3 }, teacher: { deliveredId: 2, readId: 1 } },
+    messages: [
+      { id: 1, sender: 'student', senderName: 'Test child', body: 'How do I add fractions?', at: '2026-11-28T08:00:00Z', hidden: false, flag: null, clientMessageId: 'a' },
+      { id: 2, sender: 'teacher', senderName: 'Mrs Rao', body: 'Make the bottoms the same first.', at: '2026-11-28T08:30:00Z', hidden: true, flag: null, clientMessageId: 'b' },
+      { id: 3, sender: 'teacher', senderName: 'Mrs Rao', body: null, at: '2026-11-28T08:40:00Z', hidden: true, flag: null, clientMessageId: 'c' },
+    ] }
+  const html = render('src/app/chat/[id].tsx', { '/api/parent/chat/undefined': view })
+  assert.match(html, /Fractions homework/)
+  assert.match(html, /Test child with Mrs Rao/)
+  assert.match(html, /You can read this chat/)
+  assert.match(html, /How do I add fractions\?/)
+  assert.match(html, /Hidden from your child and the teacher/)
+  assert.match(html, /Removed by the school/)
+  assert.match(html, /Report to school/)
+})
+
+// Student Search (platform #538): consent first, then history.
+const search = (over = {}) => ({ enabled: true, aiEnabled: true, keepDays: 30, consent: null, searches: [], ...over })
+test('Search asks for the parent’s consent with a confirmation before turning on', () => {
+  const html = render('src/app/child-search.tsx', { '/api/parent/search': search() })
+  assert.match(html, /saved for 30 days/)
+  assert.match(html, /Turned off/)
+  assert.match(html, /I am 18 or older/)
+  assert.match(html, /I agree, turn search on/)
+  assert.doesNotMatch(html, /Google AI answer button/)
+})
+test('With consent, Search shows the AI button choice and the history with its flags', () => {
+  const html = render('src/app/child-search.tsx', { '/api/parent/search': search({
+    consent: { granted: true, ai: false, decidedAt: '2026-11-20T10:00:00Z' },
+    searches: [
+      { id: 1, query: 'photosynthesis', flag: null, at: '2026-11-27T10:00:00Z', aiOpenedAt: '2026-11-27T10:01:00Z' },
+      { id: 2, query: 'something unsafe', flag: 'danger', at: '2026-11-27T11:00:00Z', aiOpenedAt: null },
+    ] }) })
+  assert.match(html, /Turned on/)
+  assert.match(html, /Turn search off/)
+  assert.match(html, /Google AI answer button/)
+  assert.match(html, /photosynthesis/)
+  assert.match(html, /Opened Google AI answer/)
+  assert.match(html, /Stopped: unsafe topic/)
+  assert.match(html, /Delete history/)
+})
+test('Search says so when the school has it switched off', () => {
+  assert.match(render('src/app/child-search.tsx', { '/api/parent/search': search({ enabled: false }) }), /Your school has not turned this feature on/)
 })

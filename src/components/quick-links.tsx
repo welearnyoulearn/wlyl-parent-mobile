@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { useRouter, type Href } from 'expo-router'
-import { CalendarDays, BookOpenCheck, ClipboardList, Library, CreditCard, type LucideIcon } from 'lucide-react-native'
+import { CalendarDays, BookOpenCheck, ClipboardList, Library, CreditCard, MessagesSquare, Search, type LucideIcon } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { IconBadge, PressableScale, Text, type Tint } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
@@ -13,6 +13,9 @@ export type AppLink = { id: string; label: (t: Strings) => string; icon: LucideI
 export const CHILD_LINKS: AppLink[] = [
   { id: 'pay-online', label: t => t.quickLinks.payFees, icon: CreditCard, tint: 'green', route: '/fees', feature: 'online-payments' },
   { id: 'daily-report', label: t => t.quickLinks.dailyReport, icon: ClipboardList, tint: 'violet', route: '/daily-report', feature: 'daily-quiz', hideWhenOff: true },
+  // Platform #558/#575 and #538: seeded off everywhere, so left out until the school turns them on.
+  { id: 'teacher-chat', label: t => t.screenTitles.teacherChat, icon: MessagesSquare, tint: 'blue', route: '/teacher-chat', feature: 'teacher-chat', hideWhenOff: true },
+  { id: 'search', label: t => t.screenTitles.search, icon: Search, tint: 'teal', route: '/child-search', feature: 'student-search', hideWhenOff: true },
 ]
 
 export const SCHOOL_LINKS: AppLink[] = [

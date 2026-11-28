@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Stack, useRouter, type Href } from 'expo-router'
-import { Bell, BellOff, Brain, CalendarCheck, Cake, CheckCheck, GraduationCap, IndianRupee, Megaphone, NotebookPen, type LucideIcon } from 'lucide-react-native'
+import { Bell, BellOff, Brain, MessagesSquare, CalendarCheck, Cake, CheckCheck, GraduationCap, IndianRupee, Megaphone, NotebookPen, type LucideIcon } from 'lucide-react-native'
 import { onNotificationReceived } from '@/lib/push'
 import { useSession } from '@/stores/session'
 import { api, longDay, type Notification } from '@/lib/api'
@@ -10,7 +10,7 @@ import { useT, type Strings } from '@/lib/i18n'
 
 // Feature groups, as in the platform's app/components/notificationGroups.ts (guide §8).
 type GroupId = keyof Strings['notifications']['groups']
-const ORDER: GroupId[] = ['exams', 'marks', 'learning', 'messages', 'attendance', 'birthdays', 'fees', 'other']
+const ORDER: GroupId[] = ['exams', 'marks', 'learning', 'chats', 'messages', 'attendance', 'birthdays', 'fees', 'other']
 const GROUP: Record<string, GroupId> = {
   exam_scheduled: 'exams', exam_updated: 'exams', exam_cancelled: 'exams',
   exam_reminder_7day: 'exams', exam_reminder_1day: 'exams', exam_reminder_today: 'exams',
@@ -18,13 +18,14 @@ const GROUP: Record<string, GroupId> = {
   teacher_broadcast: 'messages',
   attendance_reminder: 'attendance',
   birthday: 'birthdays',
+  chat_parent_reply: 'chats', chat_parent_summary: 'chats',
   fee_year_end_reminder: 'fees', fee_writeoff_request: 'fees', fee_writeoff_decided: 'fees',
 }
 // Daily Quiz and Student Doubts (#430) send many kinds (daily_quiz_results, doubt_answered, ...).
 const groupOf = (type: string): GroupId => GROUP[type] ?? (/^(daily_quiz|doubt)/.test(type) ? 'learning' : 'other')
 const LOOK: Record<GroupId, { icon: LucideIcon; tone: Tone }> = {
   exams: { icon: NotebookPen, tone: 'violet' }, marks: { icon: GraduationCap, tone: 'teal' }, learning: { icon: Brain, tone: 'violet' },
-  messages: { icon: Megaphone, tone: 'blue' }, attendance: { icon: CalendarCheck, tone: 'red' }, birthdays: { icon: Cake, tone: 'amber' },
+  chats: { icon: MessagesSquare, tone: 'blue' }, messages: { icon: Megaphone, tone: 'blue' }, attendance: { icon: CalendarCheck, tone: 'red' }, birthdays: { icon: Cake, tone: 'amber' },
   fees: { icon: IndianRupee, tone: 'green' }, other: { icon: Bell, tone: 'muted' },
 }
 
@@ -50,6 +51,10 @@ function routeFor(n: Notification): Href | null {
       return examId > 0 ? { pathname: '/exam/[id]', params: { id: String(examId) } } : { pathname: '/exams', params: { tab: 'results' } }
     }
     case 'learning': return '/daily-report'
+    case 'chats': {
+      const threadId = Number(dataOf(n).thread_id)
+      return threadId > 0 ? { pathname: '/chat/[id]', params: { id: String(threadId) } } : '/teacher-chat'
+    }
     case 'fees': return '/fees'
     case 'attendance': return '/attendance'
     default: return null
