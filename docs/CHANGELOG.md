@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added (web parity with prototype `dev` up to 3de9ffd)
+- **Teacher Chats** (platform #558, #575): a parent reads their child's chats with teachers, read only, as on the web parent portal. Teachers list (latest first) → that teacher's doubts with status → the chat, with the child on the right, sent/delivered/read ticks for both sides, messages the school hid shown and marked, and "Report" for one message or "Report to school" for the whole chat. "Tell me each time a teacher replies" switch (off = one evening summary). Shown only when the school has `teacher-chat` on (seeded off). Chat notifications get their own group and open the chat; a chat push opens Teacher chats.
+- **Search** (platform #538, #549): the parent's consent for Student Search with the "18 or older, parent or guardian" confirmation, the separate consent for the "Google AI answer" button, the child's search history with an "only searches that need attention" switch and flag labels, and Delete history. Turning off or deleting asks first. Shown only when the school has `student-search` on (seeded off).
+
+### Changed
+- Notices are read as the parent (`?as=parent`, platform #537), so "seen" always belongs to this parent.
+- Usage analytics name the Daily report, Teacher chats, Search and School notices screens as the web does.
+- Fee bills already come oldest first from the platform (#507); the app keeps that order, so no change was needed.
+
 > Release 1.0.8 is the first build with the new icon, launch animation and rose/teal/yellow colours. 1.0.7 (internal testing) was built before those commits.
 
 ### Added

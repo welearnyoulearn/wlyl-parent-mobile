@@ -79,6 +79,10 @@ test('Routes map to the platform usage nav keys; unknown pages are not tracked',
   assert.equal(navKeyFor('/exam/12'), 'results')
   assert.equal(navKeyFor('/book/3'), 'library')
   assert.equal(navKeyFor('/more'), null)
+  assert.equal(navKeyFor('/teacher-chat'), 'teacher-chat')
+  assert.equal(navKeyFor('/chat/9'), 'teacher-chat')
+  assert.equal(navKeyFor('/child-search'), 'search')
+  assert.equal(navKeyFor('/daily-report'), 'daily-quiz')
 })
 test('Usage: consecutive sections are de-duplicated and logout closes the usage session', async () => {
   const s = setup()

@@ -51,7 +51,7 @@ export default function HomePage() {
 
   const { data: summary, error: er1, refreshing: r1, refresh: ref1 } = useApi<Summary>(q ? `/api/parent/child-summary?${q}` : null)
   const { data: feesData, error: er2, refreshing: r2, refresh: ref2 } = useApi<Fees>(student ? `/api/parent/fees?school_id=${student.school_id}&student_id=${student.id}` : null)
-  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}` : null)
+  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
   const { error: er4, refreshing: r4, refresh: ref4 } = notices
   const { data: eventsObj, error: er5, refreshing: r5, refresh: ref5 } = useApi<SchoolCalendar>(
     student ? `/api/school-calendar?school_id=${student.school_id}&year=${new Date().getFullYear()}` : null

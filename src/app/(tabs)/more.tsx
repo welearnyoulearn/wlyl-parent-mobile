@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import {
-  BadgeIndianRupee, BellRing, BookOpenCheck, CalendarDays, ChevronRight, CircleUserRound, ClipboardCheck, LibraryBig, Megaphone, Settings2,
+  BadgeIndianRupee, BellRing, MessagesSquare, Search, BookOpenCheck, CalendarDays, ChevronRight, CircleUserRound, ClipboardCheck, LibraryBig, Megaphone, Settings2,
   type LucideIcon,
 } from 'lucide-react-native'
 import { CHILD_LINKS, SCHOOL_LINKS } from '@/components/quick-links'
@@ -18,6 +18,8 @@ import { useT } from '@/lib/i18n'
 const LOOK: Record<string, { icon: LucideIcon; from: string; to: string }> = {
   'pay-online': { icon: BadgeIndianRupee, from: '#34d399', to: '#059669' },
   'daily-report': { icon: ClipboardCheck, from: '#a78bfa', to: '#7c3aed' },
+  'teacher-chat': { icon: MessagesSquare, from: '#818cf8', to: '#4f46e5' },
+  search: { icon: Search, from: '#22d3ee', to: '#0e7490' },
   calendar: { icon: CalendarDays, from: '#60a5fa', to: '#2563eb' },
   syllabus: { icon: BookOpenCheck, from: '#c084fc', to: '#9333ea' },
   library: { icon: LibraryBig, from: '#fbbf24', to: '#ea580c' },
@@ -95,7 +97,7 @@ export default function MoreScreen() {
   const t = useT()
   const c = useColors()
   // Same request as Home, so it comes from the cache; drives the unread badge on School notices.
-  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}` : null)
+  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
   const unread = notices.items?.filter(n => !n.seen).length ?? 0
 
   const childItems: GridItem[] = CHILD_LINKS.map(l => ({ ...l, label: l.label(t) }))

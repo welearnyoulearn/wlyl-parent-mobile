@@ -19,7 +19,7 @@ export default function NoticesScreen() {
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
 
-  const base = student ? `/api/announcements?school_id=${student.school_id}` : null
+  const base = student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null
   const live = useNotices(base)
   const past = useNotices(base && filter === 'past' ? `${base}&scope=past` : null)
   const source = filter === 'past' ? past : live

@@ -86,11 +86,11 @@ export function withMarks(list: Announcement[], marks: Marks): Announcement[] {
 export function markSeen(n: Announcement) {
   if (n.seen) return
   mark('seen', n.id)
-  void api(`/api/announcements/${n.id}/read`, { method: 'POST', body: '{}' }).catch(() => null)
+  void api(`/api/announcements/${n.id}/read?as=parent`, { method: 'POST', body: '{}' }).catch(() => null)
 }
 
 export async function acknowledge(id: number) {
-  await api(`/api/announcements/${id}/ack`, { method: 'POST', body: '{}' })
+  await api(`/api/announcements/${id}/ack?as=parent`, { method: 'POST', body: '{}' })
   mark('seen', id)
   mark('acked', id)
 }

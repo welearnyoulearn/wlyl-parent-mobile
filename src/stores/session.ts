@@ -50,6 +50,7 @@ export type LastLogin = { identifier: string; name: string | null }
 const NAV_KEYS: [RegExp, string][] = [
   [/^\/$/, 'overview'], [/^\/attendance$/, 'attendance'], [/^\/calendar$/, 'calendar'], [/^\/fees$/, 'fees'],
   [/^\/exams$/, 'exams'], [/^\/exam\//, 'results'], [/^\/syllabus$/, 'syllabus'], [/^\/(library$|book\/)/, 'library'], [/^\/profile$/, 'profile'],
+  [/^\/daily-report$/, 'daily-quiz'], [/^\/(teacher-chat$|chat\/)/, 'teacher-chat'], [/^\/child-search$/, 'search'], [/^\/notices$/, 'announcements'],
 ]
 export const navKeyFor = (pathname: string) => NAV_KEYS.find(([re]) => re.test(pathname))?.[1] ?? null
 

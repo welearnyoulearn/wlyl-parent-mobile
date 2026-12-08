@@ -103,7 +103,9 @@ export async function unregisterPush(): Promise<void> {
   }
 }
 
-export function routeForPush(url: unknown): Href {
+export function routeForPush(url: unknown, type?: unknown): Href {
+  // Teacher chat news (platform #558) opens the child's Teacher chats.
+  if (typeof type === 'string' && type.startsWith('chat_parent_')) return '/teacher-chat'
   if (typeof url !== 'string') return '/notifications'
 
   const routes = [
@@ -129,7 +131,7 @@ export function useNotificationTap(open: (href: Href) => void): void {
       const data = response.notification.request.content.data as Record<string, unknown> | undefined
       // Clear it so a later remount (e.g. sign out and back in) does not reopen it.
       N.clearLastNotificationResponse()
-      open(routeForPush(data?.url))
+      open(routeForPush(data?.url, data?.type))
     }
     void N.getLastNotificationResponseAsync().then(handle)
     const sub = N.addNotificationResponseReceivedListener(handle)

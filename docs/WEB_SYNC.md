@@ -22,8 +22,8 @@ commits, the changed files, and whether it is a UI change (build it in mobile) o
 
 | Field | Value |
 |---|---|
-| Prototype commit | `b3d03b6` (Daily Newspaper, #485), 2026-11-04 |
-| Checked on | 2026-11-17 |
+| Prototype commit | `3de9ffd` (Teacher Chat phase 2, #577), 2026-11-28 |
+| Checked on | 2026-11-28 |
 
 ## What to compare
 
@@ -52,7 +52,11 @@ git -C prototype log --oneline b3d03b6..origin/dev -- app/parent app/api/parent 
 | Exam Calendar, Results | Exams tab |
 | Syllabus | Syllabus |
 | Digital Library | Library |
+| Teacher Chats (#558, #575) | Teacher chats (More → child; read only, report, reply alerts) |
+| Search (#538) | Search (More → child; consent, AI button consent, history) |
 | Profile | Profile + Settings |
 
 Not for parents on the web (so not in mobile): Daily Newspaper and AI Tutor (student only),
 Doubts and Rewards (parent APIs exist, but the web parent portal does not show them yet).
+Also student-only: Student Search itself, Daily Newspaper, AI Tutor, student mobile app sessions. Admin/teacher fixes
+from 2026-11-25..28 (#495–#520, #527–#540, #562–#567) change no parent screen.
