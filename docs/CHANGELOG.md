@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added (dev and prod versions)
+- Two versions of the app, like the website: `preview` and `development` builds are **WLYL Parent Dev** (package `com.welearnyoulearn.wlyl.dev`, dark icon with a DEV mark) on the dev platform and install beside the store app; `production` builds stay the Play Store app (`com.welearnyoulearn.wlyl`). Chosen by `APP_VARIANT` in `eas.json` through `app.config.ts`.
+
 ### Added (web parity with prototype `dev` up to 3de9ffd)
 - **Teacher Chats** (platform #558, #575): a parent reads their child's chats with teachers, read only, as on the web parent portal. Teachers list (latest first) → that teacher's doubts with status → the chat, with the child on the right, sent/delivered/read ticks for both sides, messages the school hid shown and marked, and "Report" for one message or "Report to school" for the whole chat. "Tell me each time a teacher replies" switch (off = one evening summary). Shown only when the school has `teacher-chat` on (seeded off). Chat notifications get their own group and open the chat; a chat push opens Teacher chats.
 - **Search** (platform #538, #549): the parent's consent for Student Search with the "18 or older, parent or guardian" confirmation, the separate consent for the "Google AI answer" button, the child's search history with an "only searches that need attention" switch and flag labels, and Delete history. Turning off or deleting asks first. Shown only when the school has `student-search` on (seeded off).
