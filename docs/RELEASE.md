@@ -5,11 +5,26 @@ Android only for now. Builds run on EAS (Expo's cloud); nothing here changes how
 
 ## Environments
 
-| How it runs | API origin | Artifact |
-|---|---|---|
-| `expo start` / Expo Go, `development` profile | `https://wlyl-dev.vercel.app` (code default) | dev client APK |
-| `preview` profile — testers | `https://wlyl-dev.vercel.app` (set in `eas.json`) | APK, internal distribution |
-| `production` profile — store | `https://wlyl-dev.vercel.app` (set in `eas.json`; the live platform does not run the API this app needs yet) | App Bundle (`.aab`) |
+There are two versions of the app, like the website's dev and prod. `APP_VARIANT`
+in each `eas.json` profile picks the version (`app.config.ts`), and
+`EXPO_PUBLIC_API_ORIGIN` in the same profile picks the backend.
+
+| How it runs | Version | Package | API origin | Artifact |
+|---|---|---|---|---|
+| `expo start` / Expo Go, `development` profile | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | dev client APK |
+| `preview` profile — testers | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | APK, internal distribution |
+| `production` profile — Play Store | prod | `com.welearnyoulearn.wlyl` (the live app) | `https://www.welearnyoulearn.com` | App Bundle (`.aab`) |
+
+The dev app is named **WLYL Parent Dev**, has a dark icon with a yellow DEV
+mark, and installs beside the Play Store app on the same phone. Only the
+`production` profile ever goes to the Play Store.
+
+Push in the dev app needs its own Firebase entry: add an Android app with
+package `com.welearnyoulearn.wlyl.dev` to Firebase project `wlyl-512003`,
+download its `google-services.json`, and store it on EAS as a file variable
+named `GOOGLE_SERVICES_JSON_DEV` (environment preview and development). Until
+then the dev app builds and works without push. Its first EAS build asks to
+generate a keystore for the new package; say yes.
 
 Production uses the **www** host on purpose: the apex answers 307 → www, and a
 redirect would drop the `wlyl-parent` login cookie that auth relies on.
@@ -59,7 +74,7 @@ redirect would drop the `wlyl-parent` login cookie that auth relies on.
 
 ## Build
 
-Testers (APK, installs directly on a phone):
+Testers (dev app, APK, installs directly on a phone beside the store app):
 ```bash
 npx eas-cli build --profile preview --platform android
 ```
