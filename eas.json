@@ -19,7 +19,7 @@
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "APP_VARIANT": "prod", "EXPO_PUBLIC_API_ORIGIN": "https://wlyl-dev.vercel.app" }
+      "env": { "APP_VARIANT": "prod", "EXPO_PUBLIC_API_ORIGIN": "https://www.welearnyoulearn.com" }
     }
   },
   "submit": {
