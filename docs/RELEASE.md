@@ -14,6 +14,7 @@ in each `eas.json` profile picks the version (`app.config.ts`), and
 | `expo start` / Expo Go, `development` profile | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | dev client APK |
 | `preview` profile — testers | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | APK, internal distribution |
 | `production` profile — Play Store | prod | `com.welearnyoulearn.wlyl` (the live app) | `https://www.welearnyoulearn.com` | App Bundle (`.aab`) |
+| `preview-prod` (test the store app before a release) | prod | `com.welearnyoulearn.wlyl` (same as the Play app) | `https://www.welearnyoulearn.com` | APK, internal distribution. Same package as the Play app but a different signature: uninstall the Play version before installing it |
 
 The dev app is named **WLYL Parent Dev**, has a dark icon with a yellow DEV
 mark, and installs beside the Play Store app on the same phone. Only the
