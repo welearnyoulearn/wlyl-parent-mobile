@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { Stack, router } from 'expo-router'
 import Constants from 'expo-constants'
-import { Bell, Check, ChevronRight, ExternalLink, Info, KeyRound, LogOut, Shield, UserRound } from 'lucide-react-native'
+import { Bell, Check, ChevronRight, ExternalLink, FileText, Info, KeyRound, LogOut, Shield, Trash2, UserRound } from 'lucide-react-native'
 
-import { PRIVACY_URL } from '@/lib/api'
+import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/api'
 import { useSession, type Lang, type ThemePref } from '@/stores/session'
 import { Avatar, ConfirmDialog, Divider, ListItem, Panel, Screen, Section, Text, haptic, useColors } from '@/components/ui'
 import { useT } from '@/lib/i18n'
@@ -156,6 +156,12 @@ export default function SettingsScreen() {
           <Panel className="overflow-hidden">
             <ListItem icon={Shield} tone="green" title={t.privacyPolicy} onPress={() => void Linking.openURL(PRIVACY_URL)}
               trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-privacy-link" />
+            <Divider inset />
+            <ListItem icon={FileText} tone="muted" title={t.more.terms} onPress={() => void Linking.openURL(TERMS_URL)}
+              trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-terms-link" />
+            <Divider inset />
+            <ListItem icon={Trash2} tone="muted" title={t.more.deleteAccount} subtitle={t.more.deleteAccountHint} onPress={() => void Linking.openURL(DELETE_ACCOUNT_URL)}
+              trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-delete-account-link" />
             {version && (
               <>
                 <Divider inset />

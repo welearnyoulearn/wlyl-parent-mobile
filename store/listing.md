@@ -1,6 +1,6 @@
 # WLYL Parent — Play Console listing (draft)
 
-Package `com.welearnyoulearn.parent`, published under Varchas Studios. Drafts: confirm each answer against the build before submitting.
+Package `com.welearnyoulearn.wlyl` (from `app.json`), published under Varchas Studios. Drafts: confirm each answer against the build before submitting.
 
 ## Main store listing
 
@@ -15,7 +15,8 @@ Package `com.welearnyoulearn.parent`, published under Varchas Studios. Drafts: c
 > • Attendance — see each day, morning and afternoon
 > • Fees — what is due, what is paid, and your receipts
 > • Exams — upcoming exam dates and your child's mark sheets
-> • Timetable — the class timetable for every day of the week
+> • Teacher chats — read your child's chats with teachers
+> • WLYL Help — ask a question, or raise a ticket and our team will help you
 > • Calendar and notices — holidays, meetings and school announcements
 > • Library — download textbooks and read them offline
 >
@@ -35,7 +36,7 @@ Package `com.welearnyoulearn.parent`, published under Varchas Studios. Drafts: c
 
 - **App access:** all functionality needs a login. Give reviewers the demo parent from `.play-review-credentials` (gitignored; fictional "WLYL Demo School"). Instructions: "Sign in with the email and password below. The account has two demo children; switch between them from the Home screen."
 - **Ads:** no ads.
-- **Content rating (IARC):** reference app / education, no violence, sexual content, gambling or user-to-user chat. Expected rating: Everyone / 3+.
+- **Content rating (IARC):** reference app / education, no violence, sexual content, or gambling. **Users interact:** answer *yes*: parents read their child's chats with teachers, can report a message, and can write to the WLYL support team. Expected rating: Everyone / 3+.
 - **Target audience:** 18 and over (parents). Not designed for children. The app shows children's school records, so answer the "appeals to children" question honestly: no child-focused design.
 - **News app:** no. **Health app:** no. **Financial features:** none. Parents only report a UPI payment reference; the app does not move money.
 - **Government app:** no.
@@ -48,6 +49,9 @@ Package `com.welearnyoulearn.parent`, published under Varchas Studios. Drafts: c
 - **Data types collected:**
   - Personal info → Name, Email address, Phone number: app functionality, account management. Required.
   - Financial info → Other financial info (UPI payment reference): app functionality. Optional.
-  - App activity → Other user-generated content (leave requests, mark acknowledgements): app functionality. Optional.
+  - App activity → Other user-generated content (mark acknowledgements, chat reports, questions to the help chat): app functionality. Optional.
+  - Personal info → Other info (date of birth, optional): app functionality.
+  - Messages → Other in-app messages: support tickets to the WLYL team (optional). App functionality.
+  - App activity → App interactions: screens opened and time in the app, first-party only. Analytics.
   - Device or other IDs → push notification token: app functionality (notifications). Optional.
-- **Not collected:** location, contacts, photos, audio, files, web history, health, advertising ID, analytics/crash data.
+- **Not collected:** location, contacts, photos, audio, files, web history, health, advertising ID, crash data.

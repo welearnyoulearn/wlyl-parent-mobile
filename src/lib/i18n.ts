@@ -48,7 +48,7 @@ const en = {
   },
 
   // Stack screen titles, shared with quick-links labels
-  screenTitles: { calendar: 'Calendar', syllabus: 'Syllabus', library: 'Library', notifications: 'Notifications', profile: 'Profile', notices: 'School notices', dailyReport: 'Daily report', quiz: 'Daily quiz', rewards: 'Rewards', doubts: 'Doubts', settings: 'Settings', teacherChat: 'Teacher chats', search: 'Search' },
+  screenTitles: { calendar: 'Calendar', syllabus: 'Syllabus', library: 'Library', notifications: 'Notifications', profile: 'Profile', notices: 'School notices', dailyReport: 'Daily report', quiz: 'Daily quiz', rewards: 'Rewards', doubts: 'Doubts', settings: 'Settings', teacherChat: 'Teacher chats', search: 'Search', help: 'WLYL Help' },
 
   // Home: src/app/(tabs)/index.tsx
   home: {
@@ -362,6 +362,7 @@ const en = {
 
   // Login: src/app/login.tsx
   login: {
+    agree: 'By signing in you agree to the WLYL terms of use.',
     subtitle: 'Sign in with the login your school sent you.',
     identifierLabel: 'Email or phone number',
     signingIn: 'Signing in…',
@@ -506,13 +507,14 @@ const en = {
     features: 'Features',
     preferences: 'Preferences',
     about: 'About',
+    terms: 'Terms of use', deleteAccount: 'Delete my account', deleteAccountHint: 'How to remove your account and data',
     version: 'App version',
     signOutHint: 'You can sign in again anytime',
     // One short line under each More tile, saying what it opens.
     desc: {
       'pay-online': 'Pay & receipts', 'daily-report': "Today's progress", calendar: 'Holidays & events',
       syllabus: 'What is taught', library: 'Read books', notices: 'News from school',
-      profile: 'Your details', notifications: 'Recent alerts', settings: 'Theme, language',
+      profile: 'Your details', notifications: 'Recent alerts', settings: 'Theme, language', help: 'Ask or raise a ticket',
       'teacher-chat': 'Read their chats', search: 'Consent & history',
     } as Record<string, string>,
   },
@@ -800,7 +802,7 @@ const te: typeof en = {
     signOut: 'సైన్ అవుట్',
   },
 
-  screenTitles: { calendar: 'క్యాలెండర్', syllabus: 'పాఠ్యక్రమం', library: 'లైబ్రరీ', notifications: 'నోటిఫికేషన్లు', profile: 'ప్రొఫైల్', notices: 'పాఠశాల నోటీసులు', dailyReport: 'రోజువారీ నివేదిక', quiz: 'రోజువారీ క్విజ్', rewards: 'రివార్డులు', doubts: 'సందేహాలు', settings: 'సెట్టింగ్‌లు', teacherChat: 'టీచర్ చాట్‌లు', search: 'శోధన' },
+  screenTitles: { calendar: 'క్యాలెండర్', syllabus: 'పాఠ్యక్రమం', library: 'లైబ్రరీ', notifications: 'నోటిఫికేషన్లు', profile: 'ప్రొఫైల్', notices: 'పాఠశాల నోటీసులు', dailyReport: 'రోజువారీ నివేదిక', quiz: 'రోజువారీ క్విజ్', rewards: 'రివార్డులు', doubts: 'సందేహాలు', settings: 'సెట్టింగ్‌లు', teacherChat: 'టీచర్ చాట్‌లు', search: 'శోధన', help: 'WLYL సహాయం' },
 
   home: {
     feesOverdue: (n, amt) => `${n} రుసుము${n > 1 ? 'లు' : ''} ఆలస్యం · ${amt} బాకీ`,
@@ -1099,6 +1101,7 @@ const te: typeof en = {
   },
 
   login: {
+    agree: 'సైన్ ఇన్ చేయడం ద్వారా మీరు WLYL వినియోగ నిబంధనలకు అంగీకరిస్తున్నారు.',
     subtitle: 'మీ పాఠశాల పంపిన లాగిన్‌తో సైన్ ఇన్ చేయండి.',
     identifierLabel: 'ఇమెయిల్ లేదా ఫోన్ నంబర్',
     signingIn: 'సైన్ ఇన్ అవుతున్నారు…',
@@ -1236,12 +1239,13 @@ const te: typeof en = {
     features: 'ఫీచర్లు',
     preferences: 'ప్రాధాన్యతలు',
     about: 'గురించి',
+    terms: 'వినియోగ నిబంధనలు', deleteAccount: 'నా ఖాతాను తొలగించండి', deleteAccountHint: 'ఖాతా, డేటాను ఎలా తొలగించాలి',
     version: 'యాప్ వెర్షన్',
     signOutHint: 'ఎప్పుడైనా మళ్లీ సైన్ ఇన్ చేయవచ్చు',
     desc: {
       'pay-online': 'చెల్లింపులు, రసీదులు', 'daily-report': 'నేటి ప్రగతి', calendar: 'సెలవులు, కార్యక్రమాలు',
       syllabus: 'ఏమి బోధిస్తున్నారు', library: 'పుస్తకాలు చదవండి', notices: 'పాఠశాల వార్తలు',
-      profile: 'మీ వివరాలు', notifications: 'తాజా హెచ్చరికలు', settings: 'థీమ్, భాష',
+      profile: 'మీ వివరాలు', notifications: 'తాజా హెచ్చరికలు', settings: 'థీమ్, భాష', help: 'అడగండి, టికెట్ పంపండి',
       'teacher-chat': 'వారి చాట్‌లు చదవండి', search: 'అనుమతి & చరిత్ర',
     },
   },
