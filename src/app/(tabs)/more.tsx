@@ -8,7 +8,7 @@ import {
 import { CHILD_LINKS, SCHOOL_LINKS } from '@/components/quick-links'
 import { useNotices } from '@/components/notices'
 
-import { useSession } from '@/stores/session'
+import { useHas, useSession } from '@/stores/session'
 import { Screen, Section, Avatar, CountBadge, PressableScale, Text, useColors } from '@/components/ui'
 import { useT } from '@/lib/i18n'
 
@@ -80,7 +80,7 @@ function FeatureTile({ item, hint }: { item: GridItem; hint?: string }) {
 
 // Three tiles to a row; features the school has switched off are left out.
 function FeatureGrid({ items }: { items: GridItem[] }) {
-  const has = useSession(s => s.has)
+  const has = useHas()
   const t = useT()
   const visible = items.filter(it => !it.feature || has(it.feature))
   if (visible.length === 0) return null

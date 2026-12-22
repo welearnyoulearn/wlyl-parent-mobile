@@ -52,6 +52,14 @@ const NAV_KEYS: [RegExp, string][] = [
   [/^\/exams$/, 'exams'], [/^\/exam\//, 'results'], [/^\/syllabus$/, 'syllabus'], [/^\/(library$|book\/)/, 'library'], [/^\/profile$/, 'profile'],
   [/^\/daily-report$/, 'daily-quiz'], [/^\/(teacher-chat$|chat\/)/, 'teacher-chat'], [/^\/child-search$/, 'search'], [/^\/notices$/, 'announcements'],
 ]
+// The feature check for components. Selecting `s.has` alone never re-renders (the function never
+// changes), so a screen drawn before the school's features arrived kept showing switched-off features.
+// Selecting `features` re-renders when they arrive or change.
+export function useHas(): (feature: string) => boolean {
+  const features = useSession(s => s.features)
+  return (feature: string) => features === null || features.has(feature)
+}
+
 export const navKeyFor = (pathname: string) => NAV_KEYS.find(([re]) => re.test(pathname))?.[1] ?? null
 
 const SIGNED_OUT = { loading: false, me: null, children: [], student: null, year: null, features: null, locked: false, unauthorized: true }

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- Features the school has switched off no longer show on Home shortcuts, the More grid or the tab bar when the app starts. These read the feature check through a selector that never changed, so they kept the "everything on" view drawn before the school's features arrived. New `useHas()` in `src/stores/session.ts` re-renders when they arrive.
+- "1 subject" instead of "1 subjects" on Home (English and Telugu).
+
+### Store
+- New Play Store phone screenshots in `store/screenshots/` (1080×1920): welcome, Home, Attendance, Fees, Exams and More, rendered from the app with sample data and framed with a headline in the brand colours.
+
 ### Added (web parity with prototype `dev` up to 3de9ffd)
 - **Teacher Chats** (platform #558, #575): a parent reads their child's chats with teachers, read only, as on the web parent portal. Teachers list (latest first) → that teacher's doubts with status → the chat, with the child on the right, sent/delivered/read ticks for both sides, messages the school hid shown and marked, and "Report" for one message or "Report to school" for the whole chat. "Tell me each time a teacher replies" switch (off = one evening summary). Shown only when the school has `teacher-chat` on (seeded off). Chat notifications get their own group and open the chat; a chat push opens Teacher chats.
 - **Search** (platform #538, #549): the parent's consent for Student Search with the "18 or older, parent or guardian" confirmation, the separate consent for the "Google AI answer" button, the child's search history with an "only searches that need attention" switch and flag labels, and Delete history. Turning off or deleting asks first. Shown only when the school has `student-search` on (seeded off).

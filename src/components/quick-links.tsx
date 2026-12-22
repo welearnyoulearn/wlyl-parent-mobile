@@ -1,7 +1,7 @@
 import { View } from 'react-native'
 import { useRouter, type Href } from 'expo-router'
 import { CalendarDays, BookOpenCheck, ClipboardList, Library, CreditCard, MessagesSquare, Search, type LucideIcon } from 'lucide-react-native'
-import { useSession } from '@/stores/session'
+import { useHas } from '@/stores/session'
 import { IconBadge, PressableScale, Text, type Tint } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
 
@@ -45,7 +45,7 @@ function Tile({ id, label, icon, tint, onPress }: {
 // Home's shortcuts, as one plain row inside a single surface.
 export function QuickLinks() {
   const router = useRouter()
-  const has = useSession(s => s.has)
+  const has = useHas()
   const t = useT()
   return (
     <View className="flex-row flex-wrap rounded-2xl bg-card px-1 py-1.5 dark:border dark:border-border" accessibilityLabel={t.quickLinks.title}>
