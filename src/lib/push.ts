@@ -111,7 +111,7 @@ export function routeForPush(url: unknown, type?: unknown): Href {
   const routes = [
     // Only screens the app links to; anything else opens Notifications.
     '/', '/attendance', '/fees', '/exams', '/more',
-    '/calendar', '/notifications', '/profile', '/syllabus', '/library',
+    '/calendar', '/notifications', '/profile', '/syllabus', '/library', '/help',
   ]
 
   if (routes.includes(url)) {

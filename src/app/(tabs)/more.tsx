@@ -2,7 +2,7 @@ import { View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import {
-  BadgeIndianRupee, BellRing, MessagesSquare, Search, BookOpenCheck, CalendarDays, ChevronRight, CircleUserRound, ClipboardCheck, LibraryBig, Megaphone, Settings2,
+  BadgeIndianRupee, BellRing, MessagesSquare, Search, BookOpenCheck, CalendarDays, ChevronRight, CircleUserRound, ClipboardCheck, LibraryBig, LifeBuoy, Megaphone, Settings2,
   type LucideIcon,
 } from 'lucide-react-native'
 import { CHILD_LINKS, SCHOOL_LINKS } from '@/components/quick-links'
@@ -26,6 +26,7 @@ const LOOK: Record<string, { icon: LucideIcon; from: string; to: string }> = {
   notices: { icon: Megaphone, from: '#fb7185', to: '#e11d48' },
   profile: { icon: CircleUserRound, from: '#38bdf8', to: '#0284c7' },
   notifications: { icon: BellRing, from: '#fcd34d', to: '#f59e0b' },
+  help: { icon: LifeBuoy, from: '#4ade80', to: '#15803d' },
   settings: { icon: Settings2, from: '#2dd4bf', to: '#0d7d76' },
 }
 
@@ -109,6 +110,7 @@ export default function MoreScreen() {
     { id: 'profile', label: t.screenTitles.profile, route: '/profile' },
     { id: 'notifications', label: t.screenTitles.notifications, route: '/notifications' },
     { id: 'settings', label: t.more.settings, route: '/settings' },
+    { id: 'help', label: t.screenTitles.help, route: '/help' },
   ]
 
   return (

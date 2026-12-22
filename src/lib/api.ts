@@ -12,6 +12,9 @@ import { clearRequestCache } from './request-cache'
 export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN ?? 'https://wlyl-dev.vercel.app'
 // Google Play requires the privacy policy to be reachable inside the app (source: site/).
 export const PRIVACY_URL = 'https://wlyl.varchas.store/privacy/'
+// Google Play also asks for a way to request account deletion from inside the app.
+export const DELETE_ACCOUNT_URL = 'https://wlyl.varchas.store/delete-account/'
+export const TERMS_URL = 'https://www.welearnyoulearn.com/terms'
 
 export type Child = { id: number; name: string; grade: string; section: string; roll_number: string; school_id: number; has_photo?: boolean }
 export type Me = {

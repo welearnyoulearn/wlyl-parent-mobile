@@ -3,7 +3,7 @@ import { View, Linking, Pressable, type TextInput } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { LockKeyhole, UserRound } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
-import { api, ApiError, PRIVACY_URL } from '@/lib/api'
+import { api, ApiError, PRIVACY_URL, TERMS_URL } from '@/lib/api'
 import { AuthShell } from '@/components/auth-shell'
 import { Avatar, Button, Field, Alert, haptic, Text } from '@/components/ui'
 import { useT } from '@/lib/i18n'
@@ -135,6 +135,7 @@ export default function LoginScreen() {
       <Button label={busy ? t.login.signingIn : t.login.signIn} testID="login-submit-btn" onPress={submit} loading={busy} />
 
       <View className="flex-1" />
+      <Text accessibilityRole="link" testID="login-terms-link" onPress={() => Linking.openURL(TERMS_URL)} className="text-center text-[13px] text-muted-foreground underline">{t.login.agree}</Text>
       <Text accessibilityRole="link" testID="login-privacy-link" onPress={() => Linking.openURL(PRIVACY_URL)}
         className="py-2 text-center text-[13px] text-muted-foreground underline">
         {t.privacyPolicy}
