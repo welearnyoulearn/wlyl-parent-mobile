@@ -17,7 +17,8 @@ type SessionState = {
   children: Student[]          // class_id is 0 while school metadata loads
   student: Student | null      // the selected child
   year: string | null
-  features: Set<string> | null // enabled parent-portal feature keys; null = unknown (show all)
+  features: Set<string> | null // enabled parent-portal feature keys; null = not loaded yet (plan-gated items stay hidden)
+  featureCache: { schoolId: number; enabled: string[] } | null // last list this phone saw, used until a fresh one loads
   childId: number | null
   lang: Lang
   theme: ThemePref
@@ -54,20 +55,21 @@ const NAV_KEYS: [RegExp, string][] = [
 ]
 export const navKeyFor = (pathname: string) => NAV_KEYS.find(([re]) => re.test(pathname))?.[1] ?? null
 
-const SIGNED_OUT = { loading: false, me: null, children: [], student: null, year: null, features: null, locked: false, unauthorized: true }
+const SIGNED_OUT = { loading: false, me: null, children: [], student: null, year: null, features: null, featureCache: null, locked: false, unauthorized: true }
 
 let pendingLoad: { generation: number; promise: Promise<void> } | null = null
 let loadedGeneration = -1
 let loadedAt = 0
 let lastNavKey: string | null = null
 let featuresPending = false
+let featureRetried = false
 // Fire-and-forget: usage analytics must never affect the parent.
 const ping = (path: string, body: object) => { void api(path, { method: 'POST', body: JSON.stringify(body) }).catch(() => null) }
 
 export const useSession = create<SessionState>()(
   persist(
     (set, get) => ({
-      me: null, children: [], student: null, year: null, features: null, childId: null, lang: 'en', theme: 'system', lastLogin: null, loading: true, error: null, classError: null, unauthorized: false, notice: null, locked: false, usageSessionId: null,
+      me: null, children: [], student: null, year: null, features: null, featureCache: null, childId: null, lang: 'en', theme: 'system', lastLogin: null, loading: true, error: null, classError: null, unauthorized: false, notice: null, locked: false, usageSessionId: null,
 
       load(force = false) {
         const generation = accountGeneration()
@@ -121,9 +123,12 @@ export const useSession = create<SessionState>()(
         set({ student, childId: child.id })
       },
 
+      // Fails closed: a feature shows only once the school's plan confirms it, so a feature the plan
+      // leaves out never flashes on screen. Until the fresh list loads, the last list seen for this school is used.
       has(feature) {
-        const f = get().features
-        return f === null || f.has(feature)
+        const { features, featureCache, me } = get()
+        if (features) return features.has(feature)
+        return !!me && featureCache?.schoolId === me.school_id && featureCache.enabled.includes(feature)
       },
 
       setLang(lang) {
@@ -178,8 +183,18 @@ export const useSession = create<SessionState>()(
         const me = get().me
         if (!me) return
         const generation = accountGeneration()
-        const value = await api<{ enabled: string[] }>(`/api/school/enabled-features?school_id=${me.school_id}&portal=parent`)
-        if (generation === accountGeneration()) set({ features: new Set(value.enabled) })
+        try {
+          const value = await api<{ enabled: string[] }>(`/api/school/enabled-features?school_id=${me.school_id}&portal=parent`)
+          if (generation === accountGeneration()) set({ features: new Set(value.enabled), featureCache: { schoolId: me.school_id, enabled: value.enabled } })
+          featureRetried = false
+        } catch (e) {
+          // One quiet retry, so a slow network doesn't leave plan features hidden for the whole session.
+          if (!featureRetried && generation === accountGeneration()) {
+            featureRetried = true
+            setTimeout(() => { if (generation === accountGeneration() && !get().features) void get().refreshFeatures().catch(() => null) }, 5_000)
+          }
+          throw e
+        }
       },
 
       heartbeat() {
@@ -195,7 +210,7 @@ export const useSession = create<SessionState>()(
       },
     }),
     // Only the selected child and language survive an app restart; everything else reloads from the API.
-    { name: 'wlyl-parent', storage: createJSONStorage(() => AsyncStorage), partialize: s => ({ childId: s.childId, lang: s.lang, theme: s.theme, lastLogin: s.lastLogin }) },
+    { name: 'wlyl-parent', storage: createJSONStorage(() => AsyncStorage), partialize: s => ({ childId: s.childId, lang: s.lang, theme: s.theme, lastLogin: s.lastLogin, featureCache: s.featureCache }) },
   ),
 )
 
@@ -215,3 +230,11 @@ onApiError(error => {
     void s.refreshFeatures().catch(() => null).finally(() => { featuresPending = false })
   }
 })
+
+// `has` for components that select only it: also subscribes to the feature list, so plan-gated items
+// appear as soon as the school's plan loads (has itself never changes identity).
+export function useHas(): (feature: string) => boolean {
+  useSession(s => s.features)
+  useSession(s => s.featureCache)
+  return useSession(s => s.has)
+}

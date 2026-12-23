@@ -5,10 +5,10 @@ import {
   BadgeIndianRupee, BellRing, MessagesSquare, Search, BookOpenCheck, CalendarDays, ChevronRight, CircleUserRound, ClipboardCheck, LibraryBig, LifeBuoy, Megaphone, Settings2,
   type LucideIcon,
 } from 'lucide-react-native'
-import { CHILD_LINKS, SCHOOL_LINKS } from '@/components/quick-links'
+import { CHILD_LINKS, SCHOOL_LINKS, linkOn } from '@/components/quick-links'
 import { useNotices } from '@/components/notices'
 
-import { useSession } from '@/stores/session'
+import { useHas, useSession } from '@/stores/session'
 import { Screen, Section, Avatar, CountBadge, PressableScale, Text, useColors } from '@/components/ui'
 import { useT } from '@/lib/i18n'
 
@@ -30,7 +30,7 @@ const LOOK: Record<string, { icon: LucideIcon; from: string; to: string }> = {
   settings: { icon: Settings2, from: '#2dd4bf', to: '#0d7d76' },
 }
 
-type GridItem = { id: string; label: string; route: Href; feature?: string; badge?: number }
+type GridItem = { id: string; label: string; route: Href; feature?: string; also?: string; badge?: number }
 
 const ICON_BOX = 60
 
@@ -81,9 +81,9 @@ function FeatureTile({ item, hint }: { item: GridItem; hint?: string }) {
 
 // Three tiles to a row; features the school has switched off are left out.
 function FeatureGrid({ items }: { items: GridItem[] }) {
-  const has = useSession(s => s.has)
+  const has = useHas()
   const t = useT()
-  const visible = items.filter(it => !it.feature || has(it.feature))
+  const visible = items.filter(it => linkOn(it, has))
   if (visible.length === 0) return null
   return (
     <View className="-mx-1.5 flex-row flex-wrap">
@@ -98,13 +98,14 @@ export default function MoreScreen() {
   const t = useT()
   const c = useColors()
   // Same request as Home, so it comes from the cache; drives the unread badge on School notices.
-  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
+  const hasFeature = useHas()
+  const notices = useNotices(student && hasFeature('announcements') ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
   const unread = notices.items?.filter(n => !n.seen).length ?? 0
 
   const childItems: GridItem[] = CHILD_LINKS.map(l => ({ ...l, label: l.label(t) }))
   const schoolItems: GridItem[] = [
     ...SCHOOL_LINKS.map(l => ({ ...l, label: l.label(t) })),
-    { id: 'notices', label: t.screenTitles.notices, route: '/notices', badge: unread },
+    { id: 'notices', label: t.screenTitles.notices, route: '/notices', feature: 'announcements', badge: unread },
   ]
   const accountItems: GridItem[] = [
     { id: 'profile', label: t.screenTitles.profile, route: '/profile' },
