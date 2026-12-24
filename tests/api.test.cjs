@@ -13,7 +13,7 @@ test('Timeout covers the response body and surfaces a retry message', async () =
     timeout()
   }) })
   try {
-    await assert.rejects(api('/test'), /server is taking too long/)
+    await assert.rejects(api('/test'), /internet may be slow/)
     assert.equal(cleared, true)
   } finally { global.fetch = originalFetch; global.setTimeout = originalTimer; global.clearTimeout = originalClear }
 })

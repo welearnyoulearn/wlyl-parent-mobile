@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system'
 import { Asset } from 'expo-asset'
 import { API_ORIGIN } from '@/lib/api'
+import { ConnectionError } from '@/lib/network'
 
 // Downloaded textbooks live in <documents>/library/<material_id>.pdf, next to
 // the bundled PDF.js reader (viewer.html) that opens them offline (#9).
@@ -19,6 +20,15 @@ export function resolveBookUrl(fileUrl: string): string | null {
   return /^https?:\/\//.test(url) ? url : null
 }
 
+/** PDF readers accept the "%PDF-" mark anywhere in the first 1024 bytes. */
+export function looksLikePdf(start: Uint8Array): boolean {
+  return String.fromCharCode(...start.subarray(0, 1024)).includes('%PDF-')
+}
+function isPdf(file: File): boolean {
+  const handle = file.open()
+  try { return looksLikePdf(handle.readBytes(1024)) } finally { handle.close() }
+}
+
 export async function downloadBook(
   id: number,
   fileUrl: string,
@@ -35,6 +45,8 @@ export async function downloadBook(
     signal,
     onProgress: ({ bytesWritten, totalBytes }) => onProgress(totalBytes > 0 ? bytesWritten / totalBytes : null),
   })
+  // A Wi-Fi sign-in page or an error page can arrive in the book's place; saving it would break the book for good.
+  if (!isPdf(part)) { part.delete(); throw new ConnectionError('blocked') }
   part.move(bookFile(id), { overwrite: true })
 }
 

@@ -35,6 +35,7 @@ function Primitive({ children, title, hint, label }) {
 }
 // Hooks (useColors, ...) return an empty object; everything else renders as a plain element.
 const primitives = new Proxy({}, { get: (_, name) => String(name).startsWith('use') ? () => ({}) : Primitive })
+let network
 function compile(relative, overrides = {}) {
   const filename = path.join(root, relative)
   const source = process.env.SCREEN_TEST_REF
@@ -48,7 +49,7 @@ function compile(relative, overrides = {}) {
   const mod = new Module(filename, module)
   mod.filename = filename
   mod.paths = Module._nodeModulePaths(path.dirname(filename))
-  mod.require = name => Object.hasOwn(overrides, name) ? overrides[name] : require(name)
+  mod.require = name => Object.hasOwn(overrides, name) ? overrides[name] : /^(\.|@\/lib)\/network$/.test(name) ? network ??= compile('src/lib/network.ts') : require(name)
   mod._compile(code, filename)
   return mod.exports
 }
@@ -72,7 +73,7 @@ function render(screen, data = responses, has = f => f !== 'timetable') {
     '@/components/ui': primitives, '@/components/class-loading': { ClassLoading: Primitive }, '@/components/quick-links': { QuickLinks: Primitive },
     '@/stores/session': session,
     '@/components/pay-sheet': { PaySheet: Primitive }, '@/lib/receipt': { receiptHtml() {}, shareReceipt() {} },
-    '@/lib/api': api, '@/lib/books': { isDownloaded: () => false }, '@/lib/i18n': { useT: () => t },
+    '@/lib/open-url': { openUrl() {} }, '@/lib/api': api, '@/lib/books': { isDownloaded: () => false }, '@/lib/i18n': { useT: () => t },
     '@/lib/use-api': { useApi }, '@/lib/chat': chatLib,
   }).default
   return renderToStaticMarkup(React.createElement(Component))

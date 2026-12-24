@@ -4,7 +4,7 @@ import { Activity, CheckCircle2, HelpCircle, LogIn, MonitorSmartphone, type Luci
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { longDay, titleCase, type ActivityFeed } from '@/lib/api'
-import { Screen, Loading, Alert, Empty, Panel, Section, Row, IconTile, type Tone, Text } from '@/components/ui'
+import { Screen, Loading, ErrorState, Empty, Panel, Section, Row, IconTile, type Tone, Text } from '@/components/ui'
 
 const SECTION: Record<string, string> = {
   dashboard: 'Home', timetable: 'Timetable', syllabus: 'Syllabus', library: 'Digital library', tasks: 'Homework',
@@ -40,9 +40,9 @@ export default function ActivityPage() {
   }
   if (error) {
     return (
-      <Screen>
+      <Screen refreshing={refreshing} onRefresh={refresh}>
         <Stack.Screen options={{ title: 'Activity' }} />
-        <Alert>{String(error)}</Alert>
+        <ErrorState message={error} onRetry={refresh} busy={refreshing} />
       </Screen>
     )
   }

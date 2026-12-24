@@ -4,7 +4,7 @@ import { Award, Flame, Star, Trophy } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { day, titleCase, type Rewards } from '@/lib/api'
-import { Screen, Loading, Alert, Empty, Panel, Section, Row } from '@/components/ui'
+import { Screen, Loading, ErrorState, Empty, Panel, Section, Row } from '@/components/ui'
 
 export default function RewardsPage() {
   const { student } = useSession()
@@ -23,9 +23,9 @@ export default function RewardsPage() {
   }
   if (error) {
     return (
-      <Screen>
+      <Screen refreshing={refreshing} onRefresh={refresh}>
         <Stack.Screen options={{ title: 'Rewards' }} />
-        <Alert>{String(error)}</Alert>
+        <ErrorState message={error} onRetry={refresh} busy={refreshing} />
       </Screen>
     )
   }

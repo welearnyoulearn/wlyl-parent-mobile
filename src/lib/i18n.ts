@@ -2,6 +2,7 @@
 // (.webref/app_parent_translations.ts) reuse the same name and English text;
 // app-only screens (login, exam detail, book reader, etc.) add their own keys.
 import { useSession, type Lang } from '@/stores/session'
+import { CONNECTION_TITLE, NETWORK_TEXT, type ConnectionKind, type NetworkKey } from '@/lib/network'
 
 export type { Lang }
 export type Strings = typeof en
@@ -757,8 +758,11 @@ const en = {
   // Shared bits: src/components/ui.tsx
   ui: {
     loading: 'Loading', showPassword: 'Show password', hidePassword: 'Hide password', required: 'required',
-    offline: "You're offline. Check your internet connection and try again.", offlineTitle: 'No internet connection',
-    serverError: 'The school server had a problem. Please try again in a moment.', errorTitle: 'Something went wrong',
+    errorTitle: 'Something went wrong',
+    network: NETWORK_TEXT as Record<NetworkKey, string>,
+    connectionTitle: CONNECTION_TITLE as Record<ConnectionKind, string>,
+    cantOpen: 'This phone couldn’t open that',
+    crashHint: 'This screen hit a problem. Your information is safe with the school.',
   },
 
   // Android notification channel names: src/lib/push.ts
@@ -1478,8 +1482,28 @@ const te: typeof en = {
 
   ui: {
     loading: 'లోడ్ అవుతున్నది', showPassword: 'పాస్‌వర్డ్ చూపించు', hidePassword: 'పాస్‌వర్డ్ దాచు', required: 'తప్పనిసరి',
-    offline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ఇంటర్నెట్ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.', offlineTitle: 'ఇంటర్నెట్ కనెక్షన్ లేదు',
-    serverError: 'పాఠశాల సర్వర్‌లో సమస్య వచ్చింది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.', errorTitle: 'ఏదో పొరపాటు జరిగింది',
+    errorTitle: 'ఏదో పొరపాటు జరిగింది',
+    network: {
+      offline: 'ఇంటర్నెట్ అందడం లేదు. మీ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+      slow: 'చాలా సమయం పడుతోంది. మీ ఇంటర్నెట్ నెమ్మదిగా ఉండవచ్చు. మళ్లీ ప్రయత్నించండి.',
+      unsure: 'సమాధానం రాకముందే కనెక్షన్ పోయింది. మళ్లీ ప్రయత్నించే ముందు ఇది సేవ్ అయిందో లేదో చూడండి.',
+      blocked: 'మీ Wi-Fi కనెక్షన్‌ను అడ్డుకుంటోంది. ముందుగా ఆ నెట్‌వర్క్‌లో సైన్ ఇన్ చేయాల్సి ఉండవచ్చు.',
+      secure: 'సురక్షిత కనెక్షన్ కుదరలేదు. మీ ఫోన్‌లో తేదీ, సమయం సరిగ్గా ఉన్నాయో చూడండి లేదా వేరే నెట్‌వర్క్ వాడండి.',
+      server: 'మా వైపు ఏదో పొరపాటు జరిగింది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
+      busy: 'సర్వర్ ఇప్పుడు బిజీగా ఉంది. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.',
+      tries: 'చాలాసార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.',
+      signIn: 'మీ సెషన్ ముగిసింది. మళ్లీ సైన్ ఇన్ చేయండి.',
+      access: 'దీన్ని చూడటానికి మీకు అనుమతి లేదు.',
+      missing: 'మీరు వెతుకుతున్నది కనిపించలేదు.',
+      tooLarge: 'ఈ ఫైల్ చాలా పెద్దది. చిన్న ఫైల్ ఎంచుకోండి.',
+      generic: 'ఏదో పొరపాటు జరిగింది. మళ్లీ ప్రయత్నించండి.',
+    },
+    connectionTitle: {
+      offline: 'ఇంటర్నెట్ కనెక్షన్ లేదు', slow: 'మీ ఇంటర్నెట్ నెమ్మదిగా ఉంది', unsure: 'కనెక్షన్ పోయింది',
+      blocked: 'మీ Wi-Fi యాప్‌ను అడ్డుకుంటోంది', secure: 'సురక్షిత కనెక్షన్ లేదు',
+    },
+    cantOpen: 'ఈ ఫోన్‌లో దాన్ని తెరవలేకపోయాము',
+    crashHint: 'ఈ పేజీలో సమస్య వచ్చింది. మీ సమాచారం పాఠశాల వద్ద భద్రంగా ఉంది.',
   },
 
   pushChannels: { exams: 'పరీక్షలు', results: 'ఫలితాలు', fees: 'ఫీజులు', absent: 'హాజరు', messages: 'బడి సందేశాలు', birthday: 'పుట్టినరోజులు' },
