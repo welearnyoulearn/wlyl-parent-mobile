@@ -110,7 +110,8 @@ test('A month with no marked sessions renders an empty state and no false percen
   assert.doesNotMatch(html, /NaN|0%/)
 })
 
-const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+// Exam dates are India's: the screen counts days from India's today, whatever the machine's time zone.
+const iso = n => new Date(Date.now() + 330 * 60_000 + n * 86_400_000).toISOString().slice(0, 10)
 const exam = (id, exam_date, extra = {}) => ({ id, exam_name: `Exam ${id}`, exam_type: 'mid_term', exam_date, status: 'scheduled',
   subjects: ['Maths', 'Science', 'English'], total_subjects: 3, start_time: null, end_time: null, duration_minutes: null, room: null, ...extra })
 test('Exams shows today\'s exam countdown, the next 60 days and completed exams from the calendar', () => {

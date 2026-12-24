@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { CheckCircle2, IndianRupee, Smartphone } from 'lucide-react-native'
-import { api, inr, num, type FeeRow } from '@/lib/api'
+import { api, ApiError, inr, num, type FeeRow } from '@/lib/api'
 import { Alert, Button, Field, Loading, Sheet, haptic, useColors, Text } from '@/components/ui'
 import { useT } from '@/lib/i18n'
 
@@ -30,7 +30,9 @@ export function PaySheet({ rows, student, onClose, onPaid }: {
   const due = rows.filter(r => num(r.balance) > 0)
   const total = due.reduce((s, r) => s + num(r.balance), 0)
   const [amount, setAmount] = useState(String(total))
-  const [upi, setUpi] = useState<UpiInfo | null | undefined>(undefined)
+  // undefined = loading, null = the school has no UPI set up (or online payment off), 'failed' = couldn't load.
+  const [upiState, setUpi] = useState<UpiInfo | null | undefined | 'failed'>(undefined)
+  const [upiTry, setUpiTry] = useState(0)
   const [step, setStep] = useState<'amount' | 'confirm' | 'done'>('amount')
   const [ref, setRef] = useState('')
   const [error, setError] = useState('')
@@ -41,8 +43,10 @@ export function PaySheet({ rows, student, onClose, onPaid }: {
   useEffect(() => {
     api<UpiInfo>(`/api/fees/upi-qr/info?school_id=${student.school_id}`)
       .then(info => setUpi(info.upi_id ? info : null))
-      .catch(() => setUpi(null))
-  }, [student.school_id])
+      // 403 is the school having online payments off; anything else (offline, server error) is not "no UPI".
+      .catch(e => setUpi(e instanceof ApiError && e.status === 403 ? null : 'failed'))
+  }, [student.school_id, upiTry])
+  const upi = upiState && upiState !== 'failed' ? upiState : null
 
   const amt = num(amount)
   const amountOk = amt > 0 && amt <= total
@@ -107,8 +111,9 @@ export function PaySheet({ rows, student, onClose, onPaid }: {
           )}
         </View>
       )}
-      {upi === undefined && <Loading />}
-      {upi === null && <Alert tone="info">{t.paySheet.noUpi}</Alert>}
+      {upiState === undefined && <Loading />}
+      {upiState === null && <Alert tone="info">{t.paySheet.noUpi}</Alert>}
+      {upiState === 'failed' && <Alert action={{ label: t.tryAgain, onPress: () => { setUpi(undefined); setUpiTry(n => n + 1) }, testID: 'pay-upi-retry' }}>{t.paySheet.loadError}</Alert>}
 
       {upi && step === 'amount' && (
         <>

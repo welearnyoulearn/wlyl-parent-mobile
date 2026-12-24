@@ -15,7 +15,7 @@ import { useT } from '@/lib/i18n'
 const QUIZ_TONE: Record<QuizDayStatus, Tone> = {
   completed: 'green', completed_late: 'green', in_progress: 'amber', not_started: 'amber', missed: 'red', not_open_yet: 'muted', no_quiz: 'muted',
 }
-const ATTENDANCE_TONE: Record<string, Tone> = { present: 'green', late: 'amber', absent: 'red', not_marked: 'muted' }
+const ATTENDANCE_TONE: Record<string, Tone> = { present: 'green', late: 'amber', absent: 'red', not_marked: 'muted', holiday: 'blue' }
 
 // One line of the day: what, and how it went (coloured only when it matters).
 function Line({ label, value, tone, testID, children, onPress }: { label: string; value: string; tone: Tone; testID: string; children?: ReactNode; onPress?: () => void }) {
@@ -54,6 +54,8 @@ export default function DailyReportScreen() {
   const label = shown === today ? t.dailyReport.today : shown === shiftDate(today, -1) ? t.dailyReport.yesterday : istDay(shown)
   const go = (days: number) => { haptic.select(); setDate(shiftDate(shown, days)) }
   const openDoubts = report.doubts ? report.doubts.waiting + report.doubts.answered : 0
+  // The server sends the doubts open right now, whatever day is shown: on an earlier day, say so.
+  const doubtsNow = shown !== today
   const empty = !report.attendance && !report.quiz && !report.doubts && !report.taught
 
   return (
@@ -89,7 +91,8 @@ export default function DailyReportScreen() {
                 <>
                   {report.attendance && <Divider />}
                   <Line label={t.dailyReport.quiz} value={t.quiz.status[report.quiz.status]} tone={QUIZ_TONE[report.quiz.status]} testID="daily-report-quiz">
-                    {report.quiz.status === 'missed' && <Text className="text-[13px] text-danger">{t.dailyReport.lateHint}</Text>}
+                    {/* Only when the server says it can still be taken; the last day is the quiz day + 7 (LATE_DAYS). */}
+                    {report.quiz.canTakeLate === true && <Text className="text-[13px] text-danger">{t.dailyReport.lateHint(istDay(shiftDate(shown, 7)))}</Text>}
                     {report.quiz.subjects.length > 0 && <Text className="text-[13px] text-muted-foreground">{report.quiz.subjects.join(' · ')}</Text>}
                   </Line>
                 </>
@@ -97,7 +100,7 @@ export default function DailyReportScreen() {
               {report.doubts && (
                 <>
                   {(report.attendance || report.quiz) && <Divider />}
-                  <Line label={t.dailyReport.doubts} value={openDoubts === 0 ? t.dailyReport.doubtsNone : t.dailyReport.doubtsOpen(openDoubts)}
+                  <Line label={doubtsNow ? t.dailyReport.doubtsNow : t.dailyReport.doubts} value={openDoubts === 0 ? t.dailyReport.doubtsNone : t.dailyReport.doubtsOpen(openDoubts)}
                     tone={openDoubts === 0 ? 'green' : 'amber'} testID="daily-report-doubts">
                     {report.doubts.waiting > 0 && <Text className="text-[13px] text-muted-foreground">{t.dailyReport.doubtsWaiting(report.doubts.waiting)}</Text>}
                     {report.doubts.answered > 0 && <Text className="text-[13px] text-muted-foreground">{t.dailyReport.doubtsAnswered(report.doubts.answered, first)}</Text>}
@@ -144,7 +147,7 @@ export default function DailyReportScreen() {
             )}
 
             {report.doubts && report.doubts.items.length > 0 && (
-              <Section title={t.dailyReport.openDoubts(first)}>
+              <Section title={doubtsNow ? t.dailyReport.openDoubtsNow(first) : t.dailyReport.openDoubts(first)}>
                 <Panel className="overflow-hidden" testID="daily-report-doubt-list">
                   {report.doubts.items.map((d, i) => (
                     <Fragment key={d.id}>

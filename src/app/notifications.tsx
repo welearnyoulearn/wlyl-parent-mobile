@@ -95,8 +95,10 @@ export default function NotificationsScreen() {
       router.push(href)
     }
     if (n.is_read) return
-    setItems((list) => list?.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)) ?? null)
-    await api('/api/notifications', { method: 'PUT', body: JSON.stringify({ notification_id: n.id }) }).catch(() => null)
+    const setRead = (isRead: boolean) => setItems((list) => list?.map((x) => (x.id === n.id ? { ...x, is_read: isRead } : x)) ?? null)
+    setRead(true)
+    // If the server didn't save it, show it as unread again rather than pretending it was marked.
+    await api('/api/notifications', { method: 'PUT', body: JSON.stringify({ notification_id: n.id }) }).catch(() => setRead(false))
   }
 
   // Marks every notification (ids undefined) or the given ones read.
