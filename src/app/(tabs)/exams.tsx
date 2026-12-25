@@ -4,7 +4,7 @@ import { View, Pressable, ScrollView } from 'react-native'
 import { Link, useLocalSearchParams } from 'expo-router'
 import { CalendarDays, ChevronRight, GraduationCap, Inbox } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
-import { day, hhmm, longDay, type CalendarExam, type MarkSheet } from '@/lib/api'
+import { day, daysBetween, hhmm, istMinutes, istToday, longDay, shiftDate, type CalendarExam, type MarkSheet } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
 import { Screen, Loading, Panel, Empty, Chip, Alert, Ring, Section, Row, Divider, ErrorState, ScreenSkeleton, Segmented, Text, useColors } from '@/components/ui'
 import { MonthCalendar, monthRange, shiftMonth, todayISO } from '@/components/month-calendar'
@@ -29,20 +29,11 @@ function ExamTypeChip({ type }: { type: string }) {
   )
 }
 
-function isoDay(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function isoFromToday(n: number) {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return isoDay(d)
-}
+// Exam dates and times are the school's, in India, whatever time zone the phone is in.
+const isoFromToday = (n: number) => shiftDate(istToday(), n)
 
 // Whole days from `today` to a YYYY-MM-DD date; negative when it has passed.
-function daysFrom(today: string, d: string) {
-  return Math.round((Date.parse(d) - Date.parse(today)) / 86400000)
-}
+const daysFrom = (today: string, d: string) => daysBetween(today, d)
 
 const minutesOf = (time: string) => {
   const [h, m] = time.split(':').map(Number)
@@ -69,7 +60,7 @@ const subjectsLine = (subjects: string[]) =>
   `${subjects.slice(0, 2).join(', ')}${subjects.length > 2 ? ` +${subjects.length - 2}` : ''}`
 
 // "In 3 days" / "Tomorrow" ahead of the day; on the day, down to the minute: "Starts in 45 minutes",
-// "In progress", then "Done" once it has ended. `nowMin` is minutes since local midnight.
+// "In progress", then "Done" once it has ended. `nowMin` is minutes since midnight in India.
 function countdown(e: CalendarExam & { exam_date: string }, today: string, nowMin: number, t: Strings) {
   const days = daysFrom(today, e.exam_date)
   if (days < 0) return t.done
@@ -85,14 +76,16 @@ function countdown(e: CalendarExam & { exam_date: string }, today: string, nowMi
 
 type DatedExam = CalendarExam & { exam_date: string }
 
-function ExamCalendar({ schoolId, studentId, nearby }: { schoolId: number; studentId: number; nearby: DatedExam[] }) {
+function ExamCalendar({ schoolId, studentId, nearby, nearbyError, onRetry, retrying }: {
+  schoolId: number; studentId: number; nearby: DatedExam[]; nearbyError: string | null; onRetry: () => void; retrying: boolean
+}) {
   const [month, setMonth] = useState(() => todayISO().slice(0, 7))
   const [selected, setSelected] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
   const t = useT()
   const c = useColors()
   const { from, to } = monthRange(month)
-  const { data, error, loading } = useApi<CalendarExam[]>(
+  const { data, error, loading, refresh } = useApi<CalendarExam[]>(
     `/api/exams/calendar?school_id=${schoolId}&student_id=${studentId}&from=${from}&to=${to}`
   )
 
@@ -112,8 +105,8 @@ function ExamCalendar({ schoolId, studentId, nearby }: { schoolId: number; stude
     return map
   }, [data])
 
-  const today = isoDay(now)
-  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const today = istToday(now)
+  const nowMin = istMinutes(now)
   const todays = nearby.filter(e => e.exam_date === today)
   const upcoming = nearby.filter(e => e.exam_date >= today).sort((a, b) => a.exam_date.localeCompare(b.exam_date))
   const completed = nearby.filter(e => e.exam_date < today).sort((a, b) => b.exam_date.localeCompare(a.exam_date)).slice(0, 10)
@@ -143,7 +136,10 @@ function ExamCalendar({ schoolId, studentId, nearby }: { schoolId: number; stude
         </View>
       )}
 
-      {upcoming.length === 0 ? (
+      {/* A failed load is not "no exams": say it failed and offer a retry. */}
+      {nearbyError && nearby.length === 0 ? (
+        <ErrorState message={nearbyError} onRetry={onRetry} busy={retrying} />
+      ) : upcoming.length === 0 ? (
         <Empty icon={CalendarDays} title={t.exams.noneScheduledTitle} hint={t.exams.noneScheduledHint} />
       ) : (
         <Section title={t.exams.upcomingTitle}>
@@ -174,7 +170,7 @@ function ExamCalendar({ schoolId, studentId, nearby }: { schoolId: number; stude
         </Section>
       )}
 
-      {loading ? <Loading label={t.exams.loadingCalendar} /> : error ? <Alert>{error}</Alert> : (
+      {loading ? <Loading label={t.exams.loadingCalendar} /> : error && !data ? <Alert action={{ label: t.tryAgain, onPress: refresh, testID: 'exam-calendar-retry' }}>{error}</Alert> : (
         <View className="gap-3">
           <MonthCalendar
             month={month}
@@ -304,7 +300,7 @@ export default function ExamsScreen() {
   const nearby = (nearbyApi.data ?? []).filter((e): e is DatedExam => e.exam_date !== null)
   const sheets = sheetsApi.data
   const pending = sheets?.filter(s => !s.parent_acknowledged).length ?? 0
-  const hasUpcoming = nearby.some(e => e.exam_date >= todayISO())
+  const hasUpcoming = nearby.some(e => e.exam_date >= istToday())
   const activeTab = picked && picked.param === tabParam ? picked.tab : tabParam ?? (pending > 0 || !hasUpcoming ? 'results' : 'upcoming')
   const setTab = (tab: string) => setPicked({ tab, param: tabParam })
 
@@ -320,12 +316,15 @@ export default function ExamsScreen() {
 
       <Screen refreshing={refreshing} onRefresh={onRefresh}>
         {activeTab === 'upcoming' ? (
-          <ExamCalendar schoolId={student.school_id} studentId={student.id} nearby={nearby} />
+          <ExamCalendar schoolId={student.school_id} studentId={student.id} nearby={nearby}
+            nearbyError={nearbyApi.data ? null : nearbyApi.error} onRetry={nearbyApi.refresh} retrying={nearbyApi.refreshing} />
         ) : (
-          sheets?.length === 0 ? (
+          !sheets ? (
+            <ErrorState message={sheetsApi.error ?? ''} onRetry={sheetsApi.refresh} busy={sheetsApi.refreshing} />
+          ) : sheets.length === 0 ? (
             <Empty icon={GraduationCap} title={t.exams.noResultsYet} />
           ) : (
-            sheets?.map(r => (
+            sheets.map(r => (
               <Link key={r.exam_id} href={{ pathname: '/exam/[id]', params: { id: String(r.exam_id) } }} asChild>
                 <Pressable testID={`result-${r.exam_id}`} accessibilityRole="button" accessibilityLabel={r.exam_name}>
                   <Panel className="flex-row items-center gap-3.5 p-4">

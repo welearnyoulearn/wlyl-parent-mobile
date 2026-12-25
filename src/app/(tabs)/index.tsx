@@ -1,42 +1,49 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useRef, useState } from 'react'
 import { ClassLoading } from '@/components/class-loading'
-import { Linking, Pressable, View } from 'react-native'
-import { useIsFocused, useRouter } from 'expo-router'
-import { ChevronRight, GraduationCap, Phone } from 'lucide-react-native'
+import { Pressable, View } from 'react-native'
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
+import { CalendarCheck, ChevronRight, GraduationCap, Phone, Wallet, type LucideIcon } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
-import { day, inr, longDay, telHref, type DailyReport, type SchoolCalendar, type SchoolContacts, type Fees, type Summary } from '@/lib/api'
+import { day, daysBetween, inr, istToday, longDay, num, shiftDate, telHref, type DailyReport, type QuizDayStatus, type SchoolCalendar, type SchoolContacts, type Fees, type Summary } from '@/lib/api'
 import { localised, pickPopupNotices } from '@/lib/notices'
 import { NoticeModal, NoticeRow, useNotices } from '@/components/notices'
 import { QuickLinks } from '@/components/quick-links'
-import { Screen, Panel, Section, Divider, Alert, Empty, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors } from '@/components/ui'
+import { Screen, Panel, PressableScale, Section, Divider, Alert, Empty, IconTile, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors, type Tone } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
+import { openUrl } from '@/lib/open-url'
 
 // Home answers one question: what does this child need from me today?
 // Three numbers at a glance, the things to act on, then what's coming. Each fact appears once.
 
+// Whole days between India's today and the exam's date (both school dates, so never off by the time of day).
 function daysUntil(d: string, t: Strings) {
-  const n = Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)
+  const n = daysBetween(istToday(), d)
   return n <= 0 ? t.today : n === 1 ? t.tomorrow : t.exams.inDays(n)
 }
 
-// One tile of the glance row, tinted in its area's colour: a figure and what it is. Tap to open the detail.
-function Glance({ label, value, hint, tone = 'text-foreground', bg, onPress, testID, children }: {
-  label: string; value: string; hint?: string; tone?: string; bg: string; onPress: () => void; testID: string; children?: ReactNode
+// Quiz states where the parent has something to do; a finished, closed or not-yet-open quiz needs nothing.
+const QUIZ_NEEDS_PARENT: QuizDayStatus[] = ['missed', 'in_progress', 'not_started']
+
+// One tile of the glance row: its area's icon, a figure and what it is. Tap to open the detail.
+function Glance({ label, value, hint, tone = 'text-foreground', icon, tile, onPress, testID }: {
+  label: string; value: string; hint?: string; tone?: string; icon: LucideIcon; tile: Tone; onPress: () => void; testID: string
 }) {
   return (
-    <Pressable onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
-      className={`flex-1 gap-1 rounded-2xl px-3 py-3.5 active:opacity-75 ${bg}`}>
-      <Text className="text-xs font-medium text-foreground/70" numberOfLines={1}>{label}</Text>
-      <View className="flex-row items-center gap-1.5">
-        {children}
-        <Text className={`shrink text-xl font-bold tracking-tight ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      </View>
-      {hint ? <Text className="text-xs text-foreground/60" numberOfLines={1}>{hint}</Text> : null}
-    </Pressable>
+    <PressableScale containerClassName="flex-1" onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
+      className="gap-0.5 rounded-2xl border border-border bg-card px-3 pb-3 pt-3 active:bg-muted">
+      <View className="mb-2"><IconTile icon={icon} tone={tile} /></View>
+      <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>{label}</Text>
+      <Text className={`font-display text-[17px] leading-6 ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {hint ? <Text className="text-xs text-muted-foreground" numberOfLines={1}>{hint}</Text> : null}
+    </PressableScale>
   )
 }
 
+const FEE_TONE = {
+  ok: { fg: 'text-success', tile: 'green' }, overdue: { fg: 'text-danger', tile: 'red' },
+  earlier: { fg: 'text-warning', tile: 'amber' }, none: { fg: 'text-foreground', tile: 'muted' },
+} as const
 const DOT = { red: 'bg-danger-graphic', amber: 'bg-warning-graphic', violet: 'bg-accent', teal: 'bg-primary' } as const
 type Task = { key: string; dot: keyof typeof DOT; title: string; hint: string; onPress: () => void }
 
@@ -51,16 +58,21 @@ export default function HomePage() {
 
   const { data: summary, error: er1, refreshing: r1, refresh: ref1 } = useApi<Summary>(q ? `/api/parent/child-summary?${q}` : null)
   const { data: feesData, error: er2, refreshing: r2, refresh: ref2 } = useApi<Fees>(student ? `/api/parent/fees?school_id=${student.school_id}&student_id=${student.id}` : null)
-  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
+  const notices = useNotices(student && has('announcements') ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
   const { error: er4, refreshing: r4, refresh: ref4 } = notices
+  // "Coming up" is the next 60 days from India's today (the year-only request dropped January in December).
+  const todayIso = istToday()
   const { data: eventsObj, error: er5, refreshing: r5, refresh: ref5 } = useApi<SchoolCalendar>(
-    student ? `/api/school-calendar?school_id=${student.school_id}&year=${new Date().getFullYear()}` : null
+    student ? `/api/school-calendar?school_id=${student.school_id}&from=${todayIso}&to=${shiftDate(todayIso, 60)}` : null
   )
   // Same request as the Syllabus screen; contact details are optional, so failures just hide them.
   const { data: contact, refreshing: r6, refresh: ref6 } = useApi<SchoolContacts>(student ? `/api/parent/subjects?student_id=${student.id}` : null)
   // The child's day (#430): quiz done or not and open doubts, as on the web's parent home. Parents
   // only follow the quiz; the child takes it in the student portal.
-  const { data: report } = useApi<DailyReport>(student && has('daily-quiz') ? `/api/parent/daily-report?student_id=${student.id}` : null)
+  const { data: report, refresh: ref7 } = useApi<DailyReport>(student && has('daily-quiz') ? `/api/parent/daily-report?student_id=${student.id}` : null)
+  // The child takes the quiz in the student portal, so check again each time Home comes back into view.
+  const firstFocus = useRef(true)
+  useFocusEffect(useCallback(() => { if (firstFocus.current) firstFocus.current = false; else ref7() }, [ref7]))
   const [openId, setOpenId] = useState<number | null>(null)
   // New notices pop up once, one after another, as on the web (#482): up to 3 from the last 14 days,
   // picked once when the list first loads. Opening one marks it seen, so it never pops up again.
@@ -71,21 +83,22 @@ export default function HomePage() {
     setPopQueue(popQueue.slice(1))
   }
 
+  // The quiz line's own reload is left out: reloads on every visit, which shouldn't spin the pull-to-refresh.
   const refreshing = r1 || r2 || r4 || r5 || r6
   const error = er1 || er2 || er4 || er5
-  const onRefresh = () => { ref1(); ref2(); ref4(); ref5(); ref6() }
+  const onRefresh = () => { ref1(); ref2(); ref4(); ref5(); ref6(); ref7() }
 
   if (!student) return <Screen testID="home-screen"><ScreenSkeleton /></Screen>
 
   const fees = feesData?.summary ?? null
   const news = notices.items ?? []
   const openNotice = news.find(n => n.id === openId) ?? null
-  const todayIso = new Date().toISOString().slice(0, 10)
   const events = (eventsObj?.events ?? [])
     .filter(e => (e.end_date ?? e.event_date) >= todayIso)
     .sort((a, b) => a.event_date.localeCompare(b.event_date))
     .slice(0, 4)
-  const pending = summary?.released_results.filter(r => !r.parent_acknowledged) ?? []
+  // The server's own count: released_results holds only the latest 5.
+  const toSign = summary?.unacknowledged_count ?? 0
   const latest = summary?.released_results[0]
   const upcoming = summary?.upcoming_exams ?? []
   const nextExam = upcoming[0]
@@ -93,18 +106,30 @@ export default function HomePage() {
 
   // The things only the parent can do, most urgent first.
   const tasks: Task[] = []
-  const quizStatus = report?.quiz && report.quiz.status !== 'no_quiz' ? report.quiz.status : null
+  const quizStatus = report?.quiz && QUIZ_NEEDS_PARENT.includes(report.quiz.status) ? report.quiz.status : null
   const openDoubts = report?.doubts ? report.doubts.waiting + report.doubts.answered : 0
   const dayParts = [quizStatus && `${t.dailyReport.quiz}: ${t.quiz.status[quizStatus]}`, openDoubts > 0 && t.dailyReport.homeDoubts(openDoubts)].filter(Boolean)
   if (dayParts.length) tasks.push({
-    key: 'day', dot: quizStatus === 'missed' ? 'red' : quizStatus === 'in_progress' || quizStatus === 'not_started' || openDoubts > 0 ? 'amber' : 'teal',
+    key: 'day', dot: quizStatus === 'missed' ? 'red' : 'amber',
     title: dayParts.join(' · '), hint: t.dailyReport.open, onPress: () => router.push('/daily-report'),
   })
-  if (fees && fees.overdue_count > 0) tasks.push({ key: 'overdue', dot: 'red', title: t.home.feesOverdue(fees.overdue_count, inr(fees.total_outstanding)), hint: t.home.tapToPay, onPress: () => router.push('/fees') })
-  if (pending.length > 0) tasks.push({ key: 'ack', dot: 'amber', title: t.home.resultsWaiting(pending.length), hint: t.exams.signOffNeeded, onPress: () => router.push('/exams') })
+  // "Tap to pay" only where the app can take the payment; otherwise the school office does.
+  const payHint = has('online-payments') ? t.home.tapToPay : t.home.payAtSchool
+  if (fees && fees.overdue_count > 0) tasks.push({ key: 'overdue', dot: 'red', title: t.home.feesOverdue(fees.overdue_count, inr(fees.total_outstanding)), hint: payHint, onPress: () => router.push('/fees') })
+  if (toSign > 0) tasks.push({ key: 'ack', dot: 'amber', title: t.home.resultsWaiting(toSign), hint: t.exams.signOffNeeded, onPress: () => router.push('/exams') })
   news.filter(n => n.priority === 'urgent').forEach(n => tasks.push({ key: `news-${n.id}`, dot: 'red', title: localised(n, lang).title, hint: t.urgent, onPress: () => setOpenId(n.id) }))
 
   const glance = [has('attendance'), has('fee-management'), has('exam-marks')].filter(Boolean).length
+  // The fee tile says "nothing due" only when fees exist for this year, none is outstanding and no earlier year is unpaid.
+  const noFees = !!feesData?.ledger && feesData.ledger.length === 0
+  const priorDue = num(feesData?.prior_dues?.total) > 0
+  const feeHint = !fees ? undefined
+    : fees.total_outstanding > 0 ? payHint
+    : priorDue ? t.home.feesEarlierYears
+    : noFees ? t.fees.noFeesSetup
+    : t.home.feesClear
+  // Full class names (not built from parts) so the style compiler sees them.
+  const feeTone = !fees ? FEE_TONE.none : fees.overdue_count > 0 ? FEE_TONE.overdue : fees.total_outstanding === 0 && priorDue ? FEE_TONE.earlier : noFees ? FEE_TONE.none : FEE_TONE.ok
 
   return (
     <Screen testID="home-screen" refreshing={refreshing} onRefresh={onRefresh}>
@@ -115,20 +140,16 @@ export default function HomePage() {
         {glance > 0 && (
           <View className="flex-row gap-2" testID="home-glance">
             {has('attendance') && (
-              <Glance label={t.home.attendance} testID="tile-attendance" bg="bg-primary-soft" tone="text-primary" onPress={() => router.push('/attendance')}
-                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub}>
-                {summary ? <Ring pct={attendancePct} size={18} stroke={3} /> : <Skeleton className="size-[18px] rounded-full" />}
-              </Glance>
+              <Glance label={t.home.attendance} testID="tile-attendance" icon={CalendarCheck} tile="teal" onPress={() => router.push('/attendance')}
+                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub} />
             )}
             {has('fee-management') && (
-              <Glance label={t.home.feesDue} testID="tile-fees" onPress={() => router.push('/fees')}
-                value={fees ? inr(fees.total_outstanding) : '—'} tone={fees && fees.overdue_count > 0 ? 'text-danger' : 'text-success'}
-                bg={fees && fees.overdue_count > 0 ? 'bg-danger-soft' : 'bg-success-soft'}
-                hint={fees && fees.total_outstanding === 0 ? t.home.feesClear : t.home.tapToPay} />
+              <Glance label={t.home.feesOutstanding} testID="tile-fees" icon={Wallet} tile={feeTone.tile} onPress={() => router.push('/fees')}
+                value={fees && !noFees ? inr(fees.total_outstanding) : '—'} tone={feeTone.fg} hint={feeHint} />
             )}
             {has('exam-marks') && (
-              <Glance label={t.home.nextExam} testID="tile-next-exam" bg="bg-accent-soft" tone="text-accent" onPress={() => router.push('/exams')}
-                value={nextExam ? daysUntil(nextExam.exam_date, t) : '—'} hint={nextExam ? nextExam.exam_name : t.home.noUpcoming} />
+              <Glance label={t.home.nextExam} testID="tile-next-exam" icon={GraduationCap} tile="violet" onPress={() => router.push('/exams')}
+                value={nextExam ? daysUntil(nextExam.exam_date, t) : '—'} hint={nextExam ? nextExam.exam_name : summary ? t.home.noUpcoming : undefined} />
             )}
           </View>
         )}
@@ -261,7 +282,7 @@ function Contact({ id, name, role, phone, address }: { id: string; name: string;
         {address ? <Text className="text-[13px] leading-4 text-muted-foreground">{address}</Text> : null}
       </View>
       {phone && (
-        <Pressable onPress={() => void Linking.openURL(telHref(phone)).catch(() => null)} testID={`call-${id}`}
+        <Pressable onPress={() => void openUrl(telHref(phone))} testID={`call-${id}`}
           accessibilityRole="button" accessibilityLabel={t.home.call(name)} hitSlop={8}
           className="size-11 items-center justify-center rounded-full bg-primary-soft active:opacity-60">
           <Phone size={19} color={c.primary} />

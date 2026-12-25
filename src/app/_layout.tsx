@@ -10,7 +10,10 @@ import {
   useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans'
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold'
 import { FONTS, useColors } from '@/components/ui'
+import { ConnectionStrip } from '@/components/connection-strip'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { PlanLocked } from '@/components/plan-locked'
 import { LaunchOverlay } from '@/components/launch-screen'
 import { useSession } from '@/stores/session'
@@ -54,6 +57,7 @@ function useLaunch(fontsReady: boolean) {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+    BricolageGrotesque_700Bold,
   })
   const { revealed, ready } = useLaunch(fontsLoaded || !!fontError)
   const c = useColors()
@@ -61,32 +65,35 @@ export default function RootLayout() {
   const { theme } = useUniwind()
   return (
     <SafeAreaProvider>
-      {/* Dark text on the light canvas, light text at night. Sign-in screens override it for their teal hero. */}
-      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-      {/* Pages opened from a tab or More get a quiet header on the page colour with a
-          back button; iOS shows a large title that tucks in as the page scrolls. */}
-      <Stack screenOptions={{
-        headerStyle: { backgroundColor: c.background },
-        headerTintColor: c.foreground,
-        headerTitleStyle: { fontFamily: FONTS.bold, fontSize: 17 },
-        headerLargeTitle: true,
-        headerLargeTitleStyle: { fontFamily: FONTS.extrabold },
-        headerLargeTitleShadowVisible: false,
-        headerShadowVisible: false,
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: c.background },
-      }}>
-        {/* The title is what the back button says (and reads aloud) on pages opened from a tab. */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.appName }} />
-        <Stack.Screen name="login" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="change-password" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
-        <Stack.Screen name="birthday" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="exam/[id]" />
-        <Stack.Screen name="book/[id]" options={{ headerLargeTitle: false }} />
-      </Stack>
-      <PlanLocked />
-      {revealed && <LaunchOverlay ready={ready} />}
+      <ErrorBoundary>
+        {/* Dark text on the light canvas, light text at night. Sign-in screens override it for their teal hero. */}
+        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+        {/* Pages opened from a tab or More get a quiet header on the page colour with a
+            back button; iOS shows a large title that tucks in as the page scrolls. */}
+        <Stack screenOptions={{
+          headerStyle: { backgroundColor: c.background },
+          headerTintColor: c.foreground,
+          headerTitleStyle: { fontFamily: FONTS.display, fontSize: 18 },
+          headerLargeTitle: true,
+          headerLargeTitleStyle: { fontFamily: FONTS.display },
+          headerLargeTitleShadowVisible: false,
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: c.background },
+        }}>
+          {/* The title is what the back button says (and reads aloud) on pages opened from a tab. */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t.appName }} />
+          <Stack.Screen name="login" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="change-password" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
+          <Stack.Screen name="birthday" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="exam/[id]" />
+          <Stack.Screen name="book/[id]" options={{ headerLargeTitle: false }} />
+        </Stack>
+        <ConnectionStrip />
+        <PlanLocked />
+        {revealed && <LaunchOverlay ready={ready} />}
+      </ErrorBoundary>
     </SafeAreaProvider>
   )
 }

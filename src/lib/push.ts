@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
 import type { Href } from 'expo-router'
 import { api } from '@/lib/api'
 import { TRANSLATIONS, type Strings } from '@/lib/i18n'
-import { useSession } from '@/stores/session'
+import { canOpen, useSession } from '@/stores/session'
 
 // Every use of expo-notifications lives in this file. On Android, Expo Go
 // (SDK 53+) throws as soon as expo-notifications is imported, which took the
@@ -103,19 +103,26 @@ export async function unregisterPush(): Promise<void> {
   }
 }
 
-export function routeForPush(url: unknown, type?: unknown): Href {
+// Screens that belong to a plan feature; a tap never opens one the school's plan leaves out.
+const ROUTE_FEATURE: Record<string, string> = {
+  '/attendance': 'attendance', '/fees': 'fee-management', '/exams': 'exam-marks',
+  '/calendar': 'calendar', '/syllabus': 'curriculum', '/library': 'library', '/teacher-chat': 'teacher-chat',
+}
+
+export function routeForPush(url: unknown, type?: unknown, has: (feature: string) => boolean = () => true): Href {
+  const allowed = (route: string): Href => (ROUTE_FEATURE[route] && !has(ROUTE_FEATURE[route]) ? '/notifications' : route as Href)
   // Teacher chat news (platform #558) opens the child's Teacher chats.
-  if (typeof type === 'string' && type.startsWith('chat_parent_')) return '/teacher-chat'
+  if (typeof type === 'string' && type.startsWith('chat_parent_')) return allowed('/teacher-chat')
   if (typeof url !== 'string') return '/notifications'
 
   const routes = [
     // Only screens the app links to; anything else opens Notifications.
     '/', '/attendance', '/fees', '/exams', '/more',
-    '/calendar', '/notifications', '/profile', '/syllabus', '/library',
+    '/calendar', '/notifications', '/profile', '/syllabus', '/library', '/help',
   ]
 
   if (routes.includes(url)) {
-    return url as Href
+    return allowed(url)
   }
 
   return '/notifications'
@@ -131,7 +138,7 @@ export function useNotificationTap(open: (href: Href) => void): void {
       const data = response.notification.request.content.data as Record<string, unknown> | undefined
       // Clear it so a later remount (e.g. sign out and back in) does not reopen it.
       N.clearLastNotificationResponse()
-      open(routeForPush(data?.url, data?.type))
+      open(routeForPush(data?.url, data?.type, canOpen))
     }
     void N.getLastNotificationResponseAsync().then(handle)
     const sub = N.addNotificationResponseReceivedListener(handle)

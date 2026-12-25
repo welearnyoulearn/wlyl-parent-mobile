@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { Linking, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Stack, router } from 'expo-router'
 import Constants from 'expo-constants'
-import { Bell, Check, ChevronRight, ExternalLink, Info, KeyRound, LogOut, Shield, UserRound } from 'lucide-react-native'
+import { Bell, Check, ChevronRight, ExternalLink, FileText, Info, KeyRound, LogOut, Shield, Trash2, UserRound } from 'lucide-react-native'
 
-import { PRIVACY_URL } from '@/lib/api'
+import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/api'
 import { useSession, type Lang, type ThemePref } from '@/stores/session'
 import { Avatar, ConfirmDialog, Divider, ListItem, Panel, Screen, Section, Text, haptic, useColors } from '@/components/ui'
 import { useT } from '@/lib/i18n'
+import { openUrl } from '@/lib/open-url'
 
 // Fixed preview colours: each card shows what that theme looks like, whatever theme is on now.
 const PREVIEW = {
@@ -125,7 +126,7 @@ export default function SettingsScreen() {
           <Pressable onPress={() => router.push('/profile')} testID="settings-profile-card" accessibilityRole="button"
             accessibilityLabel={`${me.name ?? ''}, ${t.screenTitles.profile}`}
             className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-4 active:bg-muted">
-            <Avatar name={me.name ?? '?'} className="size-14 bg-primary" textClassName="text-lg text-primary-foreground" />
+            <Avatar name={me.name ?? '?'} className="size-14 bg-brand" textClassName="text-lg text-white" />
             <View className="flex-1 gap-0.5">
               <Text className="text-lg font-extrabold tracking-tight text-foreground" numberOfLines={1}>{me.name}</Text>
               <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>{me.email ?? me.phone ?? me.school_name}</Text>
@@ -154,8 +155,14 @@ export default function SettingsScreen() {
 
         <Section title={t.more.about}>
           <Panel className="overflow-hidden">
-            <ListItem icon={Shield} tone="green" title={t.privacyPolicy} onPress={() => void Linking.openURL(PRIVACY_URL)}
+            <ListItem icon={Shield} tone="green" title={t.privacyPolicy} onPress={() => void openUrl(PRIVACY_URL)}
               trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-privacy-link" />
+            <Divider inset />
+            <ListItem icon={FileText} tone="muted" title={t.more.terms} onPress={() => void openUrl(TERMS_URL)}
+              trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-terms-link" />
+            <Divider inset />
+            <ListItem icon={Trash2} tone="muted" title={t.more.deleteAccount} subtitle={t.more.deleteAccountHint} onPress={() => void openUrl(DELETE_ACCOUNT_URL)}
+              trailing={<ExternalLink size={16} color={c.subtle} />} testID="settings-delete-account-link" />
             {version && (
               <>
                 <Divider inset />

@@ -6,10 +6,10 @@ import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { longDay, titleCase, type SchoolCalendar, type CalendarEvent } from '@/lib/api'
 import { Screen, Loading, ErrorState, Empty, Panel, Divider, Text } from '@/components/ui'
-import { MonthCalendar, monthRange, shiftMonth, todayISO } from '@/components/month-calendar'
+import { MonthCalendar, monthLabel, monthRange, shiftMonth, todayISO } from '@/components/month-calendar'
 import { useT, type Strings } from '@/lib/i18n'
 
-type LabelKey = Exclude<keyof Strings['calendar'], 'nothingOn'>
+type LabelKey = Exclude<keyof Strings['calendar'], 'nothingOn' | 'nothingInMonth'>
 
 type Kind = 'holiday' | 'exam' | 'event'
 
@@ -147,10 +147,10 @@ export default function CalendarScreen() {
                 <Text className="text-sm text-muted-foreground">{t.calendar.nothingOn(longDay(selected))}</Text>
               )
             ) : monthEvents.length === 0 ? (
-              <Text className="text-sm text-muted-foreground">{t.calendar.nothingThisMonth}</Text>
+              <Text className="text-sm text-muted-foreground">{month === todayISO().slice(0, 7) ? t.calendar.nothingThisMonth : t.calendar.nothingInMonth(monthLabel(month, t.monthCalendar.monthNames))}</Text>
             ) : (
               <View>
-                <Text className="mb-1 text-xs font-semibold text-muted-foreground">{t.thisMonth}</Text>
+                <Text className="mb-1 text-xs font-semibold text-muted-foreground">{month === todayISO().slice(0, 7) ? t.thisMonth : monthLabel(month, t.monthCalendar.monthNames)}</Text>
                 {monthEvents.map((e, index) => (
                   <Fragment key={e.id}>
                     {index > 0 && <Divider />}
