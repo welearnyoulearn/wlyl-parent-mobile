@@ -51,7 +51,7 @@ Last checked: 18 October 2026 (Asia/Kolkata).
 - App: WLYL Parent (`com.welearnyoulearn.parent`).
 - Developer: Varchas Studios, account `6447683415189331565`.
 - Play Console app ID: `4974602149007088670`.
-- API target: `https://wlyl-dev.vercel.app` (explicitly requested; keep it on dev).
+- API target: the Play Store build calls `https://www.welearnyoulearn.com` (the live platform); dev and tester builds call `https://wlyl-dev.vercel.app`.
 - Reviewer credentials: `.play-review-credentials` (gitignored).
 - Content declarations: complete; App content has no items needing attention.
 - Store listing: existing icon, feature graphic and six phone screenshots.
