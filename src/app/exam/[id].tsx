@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n'
 
 export default function MarkSheetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { student, me } = useSession()
+  const { student } = useSession()
   const t = useT()
   const c = useColors()
   const [busy, setBusy] = useState(false)
@@ -59,7 +59,7 @@ export default function MarkSheetScreen() {
           <View className="flex-row items-center gap-5">
             <Ring pct={pct} size={104} stroke={10} failed={sheet.pass === false}>
               <View className="items-center justify-center">
-                <Text className="text-2xl font-bold tracking-tight text-foreground">{pct === null ? '—' : `${pct}%`}</Text>
+                <Text className="font-display text-2xl text-foreground">{pct === null ? '—' : `${pct}%`}</Text>
                 {sheet.grade && <Text className="text-xs font-medium text-muted-foreground">{t.exams.gradeChip(sheet.grade)}</Text>}
               </View>
             </Ring>
@@ -137,8 +137,8 @@ export default function MarkSheetScreen() {
               <View className="flex-1">
                 <Text className="text-[15px] font-semibold text-foreground">{t.acknowledged}</Text>
                 <Text className="text-xs text-muted-foreground">
-                  {t.examDetail.byName(sheet.parent_ack_name ?? me?.name ?? t.examDetail.you)}
-                  {sheet.parent_ack_at ? t.examDetail.onDate(longDay(sheet.parent_ack_at)) : ''}
+                  {/* Another guardian may have signed: never guess the signer's name. */}
+                  {[sheet.parent_ack_name ? t.examDetail.byName(sheet.parent_ack_name) : '', sheet.parent_ack_at ? t.examDetail.onDate(longDay(sheet.parent_ack_at)) : ''].join('').trim()}
                 </Text>
               </View>
             </View>

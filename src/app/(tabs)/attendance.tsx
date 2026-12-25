@@ -5,7 +5,7 @@ import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { type Attendance, type AttendanceDay, attendanceStreak, day, longDay } from '@/lib/api'
 import { Screen, Section, Panel, Empty, Row, Chip, ErrorState, ScreenSkeleton, type Tone, type Tint, Divider, DateBadge, Text } from '@/components/ui'
-import { MonthCalendar, shiftMonth, todayISO } from '@/components/month-calendar'
+import { MonthCalendar, monthLabel, shiftMonth, todayISO } from '@/components/month-calendar'
 import { useT, type Strings } from '@/lib/i18n'
 
 // Day colours follow the web AttendanceCalendar: green present, amber late, red absent, slate holiday/weekly off.
@@ -23,9 +23,10 @@ const TONE: Record<string, { chip: Tone; cell: string; label: (t: Strings) => st
 const LEGEND = ['present', 'late', 'absent', 'half', 'holiday', 'weekly_off', 'not_marked']
 
 // Bands from guide §14.1: good ≥ 90, watch 75–89, low < 75, none when nothing is marked.
-function band(pct: number | null, t: Strings) {
-  if (pct === null) return { text: t.attendance.bandNone, bg: 'bg-muted', fg: 'text-muted-foreground', value: 'text-foreground', tint: 'muted' as const }
-  if (pct >= 90) return { text: t.attendance.bandGood, bg: 'bg-success-soft', fg: 'text-success', value: 'text-success', tint: 'green' as const }
+// `when` names the month shown ("this month" or "in October 2026").
+function band(pct: number | null, when: string, t: Strings) {
+  if (pct === null) return { text: t.attendance.bandNone(when), bg: 'bg-muted', fg: 'text-muted-foreground', value: 'text-foreground', tint: 'muted' as const }
+  if (pct >= 90) return { text: t.attendance.bandGood(when), bg: 'bg-success-soft', fg: 'text-success', value: 'text-success', tint: 'green' as const }
   if (pct >= 75) return { text: t.attendance.bandWatch, bg: 'bg-warning-soft', fg: 'text-warning', value: 'text-warning', tint: 'amber' as const }
   return { text: t.attendance.bandLow, bg: 'bg-danger-soft', fg: 'text-danger', value: 'text-danger', tint: 'rose' as const }
 }
@@ -50,7 +51,7 @@ function Stat({ value, label, hint, valueClass = 'text-foreground', testID }: {
   return (
     <View className="flex-1 gap-0.5 px-4 py-3">
       <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>{label}</Text>
-      <Text testID={testID} className={`text-2xl font-bold tracking-tight ${valueClass}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text testID={testID} className={`font-display text-2xl ${valueClass}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       {hint ? <Text className="text-xs text-muted-foreground">{hint}</Text> : null}
     </View>
   )
@@ -69,7 +70,7 @@ export default function AttendanceScreen() {
   const monthName = (m: string) => {
     // e.g. "2024-09" -> "Sep 24"
     const d = new Date(`${m}-01T00:00:00Z`)
-    return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
+    return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' })
   }
 
   function go(delta: number) {
@@ -96,7 +97,12 @@ export default function AttendanceScreen() {
   if (!data) return null
 
   const s = data.month.summary
-  const b = band(s.pct, t)
+  // Only the current month is "this month"; an earlier one is named.
+  const isCurrent = month === currentMonth
+  const shownName = monthLabel(month, t.monthCalendar.monthNames)
+  const when = isCurrent ? t.attendance.thisMonthPhrase : t.attendance.inMonth(shownName)
+  const b = band(s.pct, when, t)
+  // The streak runs to the latest marked day, so it only means something for the current month.
   const streak = attendanceStreak(data.month.days)
   const byDate = new Map(data.month.days.map(d => [d.date, d]))
   const selectedDay = selected ? byDate.get(selected) : undefined
@@ -108,7 +114,7 @@ export default function AttendanceScreen() {
       <Panel className="overflow-hidden">
         <View className="flex-row">
           <Stat testID="att-summary-month-pct" value={s.pct === null ? '—' : `${s.pct}%`} valueClass={b.value} icon={CalendarCheck} tint={b.tint}
-            label={t.thisMonth} hint={t.attendance.attendedOf(s.attended, s.marked)} />
+            label={isCurrent ? t.thisMonth : shownName} hint={t.attendance.attendedOf(s.attended, s.marked)} />
           <Stat testID="att-summary-year-pct" value={data.yearToDate.summary.pct === null ? '—' : `${data.yearToDate.summary.pct}%`}
             valueClass="text-foreground" icon={CalendarRange} tint="teal"
             label={t.attendance.thisYear} hint={t.attendance.since(day(data.yearToDate.from))} />
@@ -117,10 +123,15 @@ export default function AttendanceScreen() {
         <View className="flex-row">
           <Stat testID="att-summary-absent-days" value={data.month.absentDays} valueClass={data.month.absentDays > 0 ? 'text-danger' : 'text-foreground'}
             icon={UserX} tint={data.month.absentDays > 0 ? 'rose' : 'muted'} label={t.attendance.daysAbsent} hint={data.month.halfDays > 0 ? t.attendance.plusHalfDays(data.month.halfDays) : undefined} />
-          <Stat testID="att-summary-streak"
-            value={streak} icon={Flame} tint={streak >= 5 ? 'amber' : 'muted'}
-            valueClass={streak >= 5 ? 'text-warning' : 'text-foreground'}
-            label={t.attendance.streakTitle} hint={s.late > 0 ? t.attendance.lateThisMonth(s.late) : t.attendance.noLate} />
+          {isCurrent ? (
+            <Stat testID="att-summary-streak"
+              value={streak} icon={Flame} tint={streak >= 5 ? 'amber' : 'muted'}
+              valueClass={streak >= 5 ? 'text-warning' : 'text-foreground'}
+              label={t.attendance.streakTitle} hint={s.late > 0 ? t.attendance.lateThisMonth(s.late) : t.attendance.noLate} />
+          ) : (
+            <Stat testID="att-summary-late" value={s.late} valueClass={s.late > 0 ? 'text-warning' : 'text-foreground'}
+              label={t.attendance.lateArrivals} />
+          )}
         </View>
         <View testID="att-summary-message" accessibilityRole="text" className={`px-4 py-3 ${b.bg}`}>
           <Text className={`text-sm ${b.fg}`}>{b.text}</Text>
@@ -210,7 +221,7 @@ export default function AttendanceScreen() {
       ) : (
         <Section title={t.attendance.absencesTitle}>
           {absences.length === 0 ? (
-            <Empty icon={CalendarCheck} title={t.attendance.fullAttendanceTitle} hint={t.attendance.fullAttendanceHint} />
+            <Empty icon={CalendarCheck} title={t.attendance.fullAttendanceTitle} hint={t.attendance.fullAttendanceHint(when)} />
           ) : (
             <Panel className="overflow-hidden">
               {absences.map((d, index) => (

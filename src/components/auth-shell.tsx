@@ -48,7 +48,7 @@ export function AuthShell({ icon: Icon, brand = false, title, subtitle, step, ch
                     <Icon size={34} color="#ffffff" strokeWidth={1.8} />
                   </View>
                 ) : null}
-                <Text accessibilityRole="header" className="text-center text-[26px] font-bold leading-8 tracking-tight text-on-brand">{title}</Text>
+                <Text accessibilityRole="header" className="text-center font-display text-[28px] leading-9 text-on-brand">{title}</Text>
                 {subtitle ? <Text className="max-w-xs text-center text-[15px] leading-[21px] text-on-brand/85">{subtitle}</Text> : null}
               </Animated.View>
             </View>

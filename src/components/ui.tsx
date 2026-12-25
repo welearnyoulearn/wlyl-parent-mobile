@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text as RNText, TextInput, View,
   type PressableProps, type TextInputProps, type TextProps,
 } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 import Animated, {
   Easing, FadeIn, FadeInDown, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming,
 } from 'react-native-reanimated'
@@ -11,7 +11,8 @@ import * as Haptics from 'expo-haptics'
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context'
 import { useCSSVariable, useUniwind, withUniwind } from 'uniwind'
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Eye, EyeOff, Info, WifiOff, X, type LucideIcon } from 'lucide-react-native'
-import { initials } from '@/lib/api'
+import { calendarDate, initials } from '@/lib/api'
+import { isConnectionKey, plainKey } from '@/lib/network'
 import { useT, type Strings } from '@/lib/i18n'
 import { useSession, type Lang, type ThemePref } from '@/stores/session'
 
@@ -39,8 +40,11 @@ export const FONTS = {
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
   extrabold: 'PlusJakartaSans_800ExtraBold',
+  // Titles and headline figures: the same display face as the WLYL website.
+  display: 'BricolageGrotesque_700Bold',
 } as const
 function fontFile(className: string) {
+  if (/\bfont-display\b/.test(className)) return FONTS.display
   if (/\bfont-(black|extrabold)\b/.test(className)) return FONTS.extrabold
   if (/\bfont-bold\b/.test(className)) return FONTS.bold
   if (/\bfont-semibold\b/.test(className)) return FONTS.semibold
@@ -73,7 +77,7 @@ const PALETTE = {
   primary: ['--color-primary', '#0d7d76'], primaryForeground: ['--color-primary-foreground', '#ffffff'],
   primarySoft: ['--color-primary-soft', '#e3f3f1'], brand: ['--color-brand', '#b5365a'], brandDeep: ['--color-brand-deep', '#8f2847'], sun: ['--color-sun', '#f5a623'],
   onBrand: ['--color-on-brand', '#ffffff'], ink: ['--color-ink', '#13233a'], inkDeep: ['--color-ink-deep', '#0a1424'],
-  onInk: ['--color-on-ink', '#f4f7fb'], accent: ['--color-accent', '#6544d6'], background: ['--color-background', '#f4f6f9'],
+  onInk: ['--color-on-ink', '#f4f7fb'], accent: ['--color-accent', '#4a4fa3'], background: ['--color-background', '#f4f6f9'],
   card: ['--color-card', '#ffffff'], foreground: ['--color-foreground', '#0e1726'], muted: ['--color-muted', '#eceff3'],
   mutedForeground: ['--color-muted-foreground', '#556070'], subtle: ['--color-subtle-foreground', '#949daa'],
   border: ['--color-border', '#e4e8ed'], success: ['--color-success', '#0d7a4c'], successGraphic: ['--color-success-graphic', '#18a66b'],
@@ -122,12 +126,13 @@ export function scoreColor(c: Colors, pct: number | null, failed = false) {
 export const scoreBarClass = (pct: number | null, failed = false) =>
   failed ? 'bg-danger-graphic' : pct === null ? 'bg-border' : pct >= 90 ? 'bg-success-graphic' : pct >= 75 ? 'bg-primary' : 'bg-warning-graphic'
 
-// "Network request failed" is what a phone with no signal gets; say that in the parent's language.
+// The last check before an error reaches the screen: technical wording and lost connections become plain words
+// in the parent’s language; a school's own message is shown as it is.
 export function friendlyError(message: string, t: Strings) {
-  if (/network request failed|failed to fetch|network error|load failed/i.test(message)) return t.ui.offline
-  if (/request failed \(5\d\d\)/i.test(message)) return t.ui.serverError
-  return message
+  const key = plainKey(message)
+  return key ? t.ui.network[key] : message
 }
+export const useFriendlyError = () => { const t = useT(); return (message: string) => friendlyError(message, t) }
 
 // ---------------------------------------------------------------- brand
 
@@ -145,6 +150,22 @@ export function BrandMark({ size = 56 }: { size?: number }) {
 // 'ink' is the deep blue kept for money. No gradient, no decoration.
 export function BrandBackdrop({ tone = 'brand' }: { tone?: 'brand' | 'ink' }) {
   return <View className={`absolute inset-0 ${tone === 'ink' ? 'bg-ink' : 'bg-brand'}`} style={{ pointerEvents: 'none' }} />
+}
+
+// Two large quiet rings that give a brand band depth without a gradient.
+export function BrandRings() {
+  return (
+    <View className="absolute inset-0 overflow-hidden" style={{ pointerEvents: 'none' }}>
+      <View className="absolute -right-16 -top-20 size-56 rounded-full border-[22px] border-white/5" />
+      <View className="absolute -bottom-24 left-16 size-44 rounded-full border-[16px] border-white/5" />
+    </View>
+  )
+}
+
+// The rounded top edge of the page, drawn at the foot of the brand band, so every tab reads
+// as a sheet resting on the role's colour: the same shell as the web portals and sign-in.
+export function SheetEdge() {
+  return <View className="mt-3 h-5 rounded-t-[24px] bg-background" />
 }
 
 // ---------------------------------------------------------------- layout
@@ -177,10 +198,10 @@ export function Screen({ children, refreshing = false, onRefresh, testID }: {
   )
 }
 
-// A grouped surface: the card colour on the page colour, nothing more. Dark mode adds a
-// hairline because tone alone is subtle there. No shadows: separation comes from tone.
+// A grouped surface: the card colour on the page colour with a hairline edge, the same card
+// as the WLYL web portals. No shadows: separation comes from tone and the edge.
 export function Panel({ children, className = '', testID }: { children: ReactNode; className?: string; testID?: string }) {
-  return <View testID={testID} className={`rounded-2xl bg-card dark:border dark:border-border ${className}`}>{children}</View>
+  return <View testID={testID} className={`rounded-2xl border border-border bg-card ${className}`}>{children}</View>
 }
 
 // Fades and lifts its content in once; `index` staggers a list so it cascades.
@@ -200,10 +221,10 @@ export function Section({ title, action, children }: {
   return (
     <View className="gap-2">
       <View className="min-h-6 flex-row items-end justify-between px-1">
-        <Text accessibilityRole="header" className="shrink text-[15px] font-semibold text-foreground">{title}</Text>
+        <Text accessibilityRole="header" className="shrink font-display text-[17px] leading-6 text-foreground">{title}</Text>
         {action && (
           <Pressable onPress={action.onPress} testID={action.testID} accessibilityRole="button" hitSlop={12} className="active:opacity-60">
-            <Text className="text-sm font-medium text-primary">{action.label}</Text>
+            <Text className="text-sm font-semibold text-primary">{action.label}</Text>
           </Pressable>
         )}
       </View>
@@ -256,11 +277,11 @@ export function IconBadge({ icon: Icon, tint = 'muted', size = 36, round = false
 
 // A date set as type: the day large, the month small above. `tint` is accepted for older callers.
 export function DateBadge({ date }: { date: string; tint?: Exclude<Tint, 'muted'> }) {
-  const d = new Date(date)
+  const { date: d, timeZone } = calendarDate(date)
   return (
     <View className="w-10 shrink-0 items-center">
-      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short' })}</Text>
-      <Text className="text-xl font-bold leading-6 text-foreground">{d.getDate()}</Text>
+      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short', timeZone })}</Text>
+      <Text className="text-xl font-bold leading-6 text-foreground">{d.toLocaleString('en-IN', { day: 'numeric', timeZone })}</Text>
     </View>
   )
 }
@@ -285,12 +306,32 @@ export function ListItem({ icon, tone, title, subtitle, trailing, onPress, testI
 
 // ---------------------------------------------------------------- feedback
 
+// The WLYL loop, drawn as one continuous stroke: the brand's own loading sign, as on the web.
+// Stands still (a complete loop) when the phone asks for reduced motion.
+const LOOP = 'M24 12C20 6 16 3 11.5 3a9 9 0 0 0 0 18C16 21 20 18 24 12s8-9 12.5-9a9 9 0 0 1 0 18C32 21 28 18 24 12Z'
+const LOOP_LENGTH = 121
+const AnimatedPath = Animated.createAnimatedComponent(Path)
+export function LoopLoader({ color, size = 44 }: { color: string; size?: number }) {
+  const reduce = useReducedMotion()
+  const p = useSharedValue(0)
+  useEffect(() => {
+    if (!reduce) p.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.linear }), -1, false))
+  }, [reduce, p])
+  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: -LOOP_LENGTH * p.get() }))
+  return (
+    <Svg width={size} height={size / 2} viewBox="0 0 48 24" fill="none">
+      <Path d={LOOP} stroke={color} strokeOpacity={0.18} strokeWidth={4} />
+      <AnimatedPath d={LOOP} stroke={color} strokeWidth={4} strokeLinecap="round" strokeDasharray={reduce ? undefined : `38 ${LOOP_LENGTH - 38}`} animatedProps={animatedProps} />
+    </Svg>
+  )
+}
+
 export function Loading({ label }: { label?: string }) {
   const t = useT()
   const c = useColors()
   return (
     <View className="items-center gap-3 py-12" accessible accessibilityRole="progressbar" accessibilityLabel={label ?? t.ui.loading}>
-      <ActivityIndicator color={c.primary} />
+      <LoopLoader color={c.primary} />
       {label ? <Text className="text-sm text-muted-foreground">{label}</Text> : null}
     </View>
   )
@@ -333,7 +374,7 @@ export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
 
 export function Chip({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <View className={`self-start rounded-md px-1.5 py-0.5 ${TONES[tone].bg}`}>
+    <View className={`self-start rounded-full px-2 py-0.5 ${TONES[tone].bg}`}>
       <Text className={`text-xs font-semibold ${TONES[tone].fg}`}>{children}</Text>
     </View>
   )
@@ -353,8 +394,9 @@ export function Alert({ children, tone = 'danger', action }: {
   const t = useT()
   const c = useColors()
   const a = ALERT[tone]
-  const text = typeof children === 'string' ? friendlyError(children, t) : children
-  const Icon = typeof children === 'string' && text === t.ui.offline ? WifiOff : a.icon
+  const isError = typeof children === 'string' && (tone === 'danger' || tone === 'warning')
+  const text = isError ? friendlyError(children, t) : children
+  const Icon = isError && isConnectionKey(plainKey(children)) ? WifiOff : a.icon
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID={tone === 'danger' ? 'error-alert' : `alert-${tone}`}
       className={`flex-row items-start gap-3 rounded-xl px-4 py-3 ${a.cls}`}>
@@ -375,11 +417,12 @@ export function Alert({ children, tone = 'danger', action }: {
 export function ErrorState({ message, onRetry, busy = false }: { message: string; onRetry?: () => void; busy?: boolean }) {
   const t = useT()
   const text = friendlyError(message, t)
-  const offline = text === t.ui.offline
+  const key = plainKey(message)
+  const offline = isConnectionKey(key)
   return (
     <Panel className="items-center gap-3 px-6 py-10" testID="error-alert">
       <IconTile icon={offline ? WifiOff : AlertCircle} tone={offline ? 'muted' : 'red'} size="lg" />
-      <Text accessibilityRole="alert" className="text-center text-base font-semibold text-foreground">{offline ? t.ui.offlineTitle : t.ui.errorTitle}</Text>
+      <Text accessibilityRole="alert" className="text-center font-display text-lg text-foreground">{offline ? t.ui.connectionTitle[key] : t.ui.errorTitle}</Text>
       <Text className="text-center text-sm leading-5 text-muted-foreground">{text}</Text>
       {onRetry && <View className="mt-2 w-full max-w-60"><Button label={t.tryAgain} onPress={onRetry} loading={busy} variant="secondary" testID="retry-btn" /></View>}
     </Panel>
@@ -392,7 +435,7 @@ export function Empty({ icon: Icon, title, hint, action }: {
   return (
     <Panel className="items-center gap-1.5 px-6 py-8">
       <View className="mb-1"><IconTile icon={Icon} size="lg" /></View>
-      <Text className="text-center text-base font-semibold text-foreground">{title}</Text>
+      <Text className="text-center font-display text-lg leading-6 text-foreground">{title}</Text>
       {hint && <Text className="text-center text-sm leading-5 text-muted-foreground">{hint}</Text>}
       {action && <View className="mt-3 w-full max-w-60"><Button label={action.label} onPress={action.onPress} variant="secondary" testID={action.testID} /></View>}
     </Panel>
@@ -512,6 +555,8 @@ export function Button({ label, onPress, loading = false, disabled = false, vari
   )
 }
 
+const SEGMENT_SHADOW = { boxShadow: '0 1px 3px rgba(16, 24, 40, 0.12)' }
+
 export type SegmentOption<T extends string> = { value: T; label: string; testID: string; badge?: number; accessibilityLabel?: string }
 
 // Segmented control used for in-screen tabs and small settings (language, theme).
@@ -525,6 +570,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
         return (
           <Pressable key={o.value} onPress={() => { if (!selected) haptic.select(); onChange(o.value) }} testID={o.testID}
             accessibilityRole={role} accessibilityState={{ selected }} accessibilityLabel={o.accessibilityLabel ?? o.label}
+            style={selected ? SEGMENT_SHADOW : undefined}
             className={`${size === 'sm' ? 'min-h-8 px-3' : 'min-h-11 flex-1 px-2'} flex-row items-center justify-center gap-1.5 rounded-[10px] ${selected ? 'bg-card dark:bg-elevated' : 'active:opacity-70'}`}>
             <Text numberOfLines={1} className={`${size === 'sm' ? 'text-xs' : 'text-sm'} font-semibold ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>{o.label}</Text>
             {o.badge ? (
@@ -573,7 +619,7 @@ export function Field({ label, password = false, required = false, hint, error, 
   const [focused, setFocused] = useState(false)
   const t = useT()
   const c = useColors()
-  const border = error ? 'border-danger bg-danger-soft/40' : focused ? 'border-primary bg-card' : 'border-transparent bg-muted'
+  const border = error ? 'border-danger bg-danger-soft/40' : focused ? 'border-primary bg-card' : 'border-input bg-card'
   return (
     <View className="gap-2">
       <Text className="text-[13px] font-semibold text-foreground">
@@ -631,7 +677,7 @@ export function Sheet({ title, subtitle, onClose, children, testID }: {
           <View className="gap-5 px-6 pb-6 pt-4">
             <View className="flex-row items-start gap-3">
               <View className="flex-1 gap-1">
-                <Text className="text-xl font-bold tracking-tight text-foreground" accessibilityRole="header">{title}</Text>
+                <Text className="font-display text-[21px] leading-7 text-foreground" accessibilityRole="header">{title}</Text>
                 {subtitle ? <Text className="text-sm leading-5 text-muted-foreground">{subtitle}</Text> : null}
               </View>
               <Pressable onPress={onClose} hitSlop={10} testID={testID ? `${testID}-close` : 'sheet-close'} accessibilityRole="button" accessibilityLabel={t.close}
@@ -660,7 +706,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, onConfirm
         <Pressable className="absolute inset-0 bg-overlay" onPress={onCancel} accessibilityRole="button" accessibilityLabel={t.cancel} />
         <View className="w-full max-w-sm gap-5 rounded-2xl bg-elevated p-5" testID={testID} accessibilityViewIsModal>
           <View className="gap-2">
-            <Text className="text-xl font-bold tracking-tight text-foreground" accessibilityRole="header">{title}</Text>
+            <Text className="font-display text-[21px] leading-7 text-foreground" accessibilityRole="header">{title}</Text>
             {message ? <Text className="text-sm leading-5 text-muted-foreground">{message}</Text> : null}
           </View>
           <View className="flex-row gap-3">

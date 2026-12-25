@@ -7,11 +7,15 @@
 // OkHttp CookieJar), so sending credentials is enough; no token handling.
 // ponytail: cookie auth, move to a bearer token on the platform if the native
 // cookie jar ever proves unreliable (see welearnyoulearn/wlyl-parent-app#7).
+import { failureText, request } from './network'
 import { clearRequestCache } from './request-cache'
 
 export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN ?? 'https://wlyl-dev.vercel.app'
 // Google Play requires the privacy policy to be reachable inside the app (source: site/).
 export const PRIVACY_URL = 'https://wlyl.varchas.store/privacy/'
+// Google Play also asks for a way to request account deletion from inside the app.
+export const DELETE_ACCOUNT_URL = 'https://wlyl.varchas.store/delete-account/'
+export const TERMS_URL = 'https://www.welearnyoulearn.com/terms'
 
 export type Child = { id: number; name: string; grade: string; section: string; roll_number: string; school_id: number; has_photo?: boolean }
 export type Me = {
@@ -37,12 +41,6 @@ export type MarkSheet = {
   remarks?: Remarks | null
 }
 export type Remarks = { class_teacher_remark: string | null; conduct: string | null; attendance_remark: string | null; next_term_advice: string | null }
-
-export type Period = {
-  period_number: number; day_of_week: string; time_from: string; time_to: string
-  subject_name: string | null; teacher_name: string | null; is_break: boolean; break_label: string | null
-}
-export type Timetable = { periods: Period[]; week_periods: Period[]; day: string }
 
 export type AttendanceDay = { date: string; morning: string | null; afternoon: string | null; status: string; title?: string }
 export type AttendanceSummary = { present: number; absent: number; late: number; marked: number; attended: number; pct: number | null }
@@ -131,33 +129,6 @@ export type LibraryItem = {
   material_id: number; subject_id: number | null; subject_name: string; grade: string
   material_type: 'textbook' | 'handbook'; title: string; file_url: string; created_at: string
 }
-export type Homework = {
-  id: number; title: string; subject: string; task_type: string; max_marks: number; instructions: string | null
-  due_date: string | null; due_time: string | null; created_at: string; teacher_name: string | null
-  submission_status: string | null; submitted_at: string | null; score: number | null; feedback: string | null
-  reviewed_at: string | null; resubmission_requested: boolean
-}
-export type Rewards = {
-  total_points: number; points_this_month: number
-  recent: { points: number; action_type: string; earned_at: string }[]
-  badges: { badge_type: string; earned_at: string }[]
-  streak: { current_streak: number; longest_streak: number; last_activity_date: string | null }
-}
-export type ActivityFeed = {
-  sessions: number; seconds: number; last_seen: string | null; active_days: number
-  sections: { nav_key: string; visits: number; last_visit: string }[]
-  timeline: { kind: 'task_submit' | 'doubt' | 'login'; at: string; title: string | null; detail: string | null }[]
-}
-export type LeaveRequest = {
-  id: number; from_date: string; to_date: string; reason: string
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
-  reviewed_by_name: string | null; review_note: string | null; reviewed_at: string | null; created_at: string
-}
-export type Transport = {
-  route: { id: number; name: string; vehicle_number: string | null; driver_name: string | null; driver_phone: string | null; attendant_name: string | null; attendant_phone: string | null } | null
-  stop_id: number | null
-  stops: { id: number; name: string; stop_order: number; pickup_time: string | null; drop_time: string | null }[]
-}
 // `data` is a JSONB column (exam_id, class_id, student_id); parse it if it ever arrives as a string.
 export type Notification = {
   id: number; type: string; title: string | null; message: string | null; is_read: boolean; created_at: string
@@ -169,13 +140,15 @@ export type Notification = {
 // Shapes mirror lib/parentDailyReport.ts, lib/dailyQuiz.ts, lib/quizRewards.ts and lib/studentDoubts.ts.
 
 export type QuizDayStatus = 'no_quiz' | 'not_open_yet' | 'not_started' | 'in_progress' | 'completed' | 'completed_late' | 'missed'
-export type AttendanceDayWord = 'present' | 'absent' | 'late' | 'not_marked'
+// 'holiday' covers holidays and weekly offs (newer platforms); older ones never send it.
+export type AttendanceDayWord = 'present' | 'absent' | 'late' | 'not_marked' | 'holiday'
 // /api/parent/daily-report?student_id=&date= — a section is null when the school has that feature off.
 export type DailyReport = {
   date: string; today: string
   child: { name: string; grade: string; section: string }
   attendance: AttendanceDayWord | null
-  quiz: { status: QuizDayStatus; subjects: string[]; closesAt: string | null } | null
+  // canTakeLate: the child can still take this quiz late (inside its 7 days, not taken yet). Older platforms leave it out.
+  quiz: { status: QuizDayStatus; subjects: string[]; closesAt: string | null; canTakeLate?: boolean } | null
   quizWeek: { date: string; status: QuizDayStatus }[] | null
   doubts: { waiting: number; answered: number; items: { id: number; subject: string; question: string; status: 'open' | 'explained'; askedAt: string }[] } | null
   taught: { subject: string; topic: string }[] | null
@@ -228,6 +201,16 @@ export type Doubt = {
 export const istTime = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 /** A YYYY-MM-DD school date, e.g. "Mon, 3 Nov" (read as UTC so it never shifts a day). */
 export const istDay = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+/** Today's date in India (YYYY-MM-DD), whatever time zone the phone is set to. India has no daylight saving. */
+export const istToday = (now = new Date()) => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10)
+/** Minutes since midnight in India, for exam start times (which are school times). */
+export const istMinutes = (now = new Date()) => {
+  const ist = new Date(now.getTime() + 330 * 60_000)
+  return ist.getUTCHours() * 60 + ist.getUTCMinutes()
+}
+/** Whole days from one YYYY-MM-DD date to another; negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86400000)
 /** YYYY-MM-DD shifted by whole days. */
 export const shiftDate = (date: string, days: number) => {
   const d = new Date(`${date}T00:00:00Z`)
@@ -245,55 +228,47 @@ let errorListener: ((error: ApiError) => void) | null = null
 export function onApiError(listener: (error: ApiError) => void) { errorListener = listener }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const controller = new AbortController()
-  let timedOut = false
-  const cancel = () => controller.abort()
-  if (init?.signal?.aborted) cancel()
-  init?.signal?.addEventListener('abort', cancel)
-  const timer = setTimeout(() => { timedOut = true; controller.abort() }, 25_000)
-  try {
-    const res = await fetch(`${API_ORIGIN}${path}`, {
-      credentials: 'include',
-      ...init,
-      signal: controller.signal,
-      // Tells the platform this is the app, so login gives a session that lasts until the parent logs out.
-      headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), 'x-wlyl-client': 'mobile', ...init?.headers },
-    })
-    const data: unknown = await res.json().catch(error => {
-      if (controller.signal.aborted) throw error
-      return {}
-    })
-    if (!res.ok) {
-      if (res.status === 401) clearRequestCache(false)
-      // Keep the failing route in Android logs without query strings or login data.
-      console.warn(`WLYL API: ${init?.method ?? 'GET'} ${path.split('?')[0]} failed (${res.status})`)
-      const body = data as { error?: string; code?: string; message?: string }
-      // access_revoked arrives as the error key, with the text to show in message.
-      const code = body.code ?? (body.error === 'access_revoked' ? body.error : undefined)
-      const msg = (code === 'access_revoked' ? body.message : body.error) ?? `Request failed (${res.status})`
-      const error = new ApiError(res.status, msg, code)
-      if (code) try { errorListener?.(error) } catch { /* the caller still gets the error */ }
-      throw error
-    }
-    // Usage pings are not data writes; they must not wipe the screens' cache every minute.
-    if (init?.method && init.method.toUpperCase() !== 'GET' && !path.startsWith('/api/usage/')) {
-      clearRequestCache(path.startsWith('/api/parent/auth/'))
-    }
-    return data as T
-  } catch (error) {
-    if (timedOut) throw new Error('The server is taking too long. Please pull down to try again.')
+  const { res, data } = await request(`${API_ORIGIN}${path}`, {
+    credentials: 'include',
+    ...init,
+    // Tells the platform this is the app, so login gives a session that lasts until sign-out.
+    headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), 'x-wlyl-client': 'mobile', ...init?.headers },
+  })
+  if (!res.ok) {
+    if (res.status === 401) clearRequestCache(false)
+    // Keep the failing route in Android logs without query strings or login data.
+    console.warn(`WLYL API: ${init?.method ?? 'GET'} ${path.split('?')[0]} failed (${res.status})`)
+    const body = (data ?? {}) as { error?: string; code?: string; message?: string }
+    // access_revoked arrives as the error key, with the text to show in message.
+    const code = body.code ?? (body.error === 'access_revoked' ? body.error : undefined)
+    const msg = failureText(res.status, code === 'access_revoked' ? body.message : body.error ?? body.message)
+    const error = new ApiError(res.status, msg, code)
+    if (code) try { errorListener?.(error) } catch { /* the caller still gets the error */ }
     throw error
-  } finally {
-    clearTimeout(timer)
-    init?.signal?.removeEventListener('abort', cancel)
   }
+  // Usage pings are not data writes; they must not wipe the screens' cache every minute.
+  if (init?.method && init.method.toUpperCase() !== 'GET' && !path.startsWith('/api/usage/')) {
+    clearRequestCache(path.startsWith('/api/parent/auth/'))
+  }
+  return data as T
 }
 
 export const num = (v: number | string | null | undefined) => Number(v ?? 0)
 export const inr = (v: number | string | null | undefined) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num(v))
-export const day = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-export const longDay = (d: string) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+// A plain YYYY-MM-DD is a school calendar day: shown as that day, never shifted by the phone's time zone.
+// A full timestamp is shown as the day it was in India.
+export const calendarDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
+  ? { date: new Date(`${d}T00:00:00Z`), timeZone: 'UTC' }
+  : { date: new Date(d), timeZone: 'Asia/Kolkata' }
+export const day = (d: string) => {
+  const { date, timeZone } = calendarDate(d)
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone })
+}
+export const longDay = (d: string) => {
+  const { date, timeZone } = calendarDate(d)
+  return date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone })
+}
 // Birthday entry: digits only, dashes added as the parent types (YYYY-MM-DD), so the number pad works on Android.
 export const dobInput = (v: string) =>
   v.replace(/\D/g, '').slice(0, 8).replace(/^(\d{4})(\d)/, '$1-$2').replace(/^(\d{4}-\d{2})(\d)/, '$1-$2')
@@ -310,5 +285,4 @@ export const telHref = (phone: string) => `tel:${phone.trim().replace(/(?!^\+)\D
 export const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() ?? '').join('')
 export const PAY_MODE: Record<string, string> = { cash: 'Cash', cheque: 'Cheque', dd: 'Demand draft', online: 'UPI (app)', upi: 'UPI' }
 export const EXAM_TYPE: Record<string, string> ={ unit_test: 'Unit Test', mid_term: 'Mid Term', final_exam: 'Final Exam', practical: 'Practical' }
-export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const titleCase = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())

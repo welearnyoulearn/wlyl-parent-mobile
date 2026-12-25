@@ -9,6 +9,9 @@ export class CacheResetError extends Error {}
 
 export function accountGeneration(): number { return account }
 
+/** Bumped whenever the cache is cleared (any data write), so screens can tell their data may be stale. */
+export function cacheGeneration(): number { return generation }
+
 export function clearRequestCache(accountChanged = true): void {
   generation++
   if (accountChanged) account++

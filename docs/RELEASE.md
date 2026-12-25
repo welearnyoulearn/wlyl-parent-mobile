@@ -13,7 +13,7 @@ in each `eas.json` profile picks the version (`app.config.ts`), and
 |---|---|---|---|---|
 | `expo start` / Expo Go, `development` profile | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | dev client APK |
 | `preview` profile — testers | dev | `com.welearnyoulearn.wlyl.dev` | `https://wlyl-dev.vercel.app` | APK, internal distribution |
-| `production` profile — Play Store | prod | `com.welearnyoulearn.wlyl` (the live app) | `https://www.welearnyoulearn.com` | App Bundle (`.aab`) |
+| `production` profile — Play Store | prod | `com.welearnyoulearn.wlyl` (the live app) | `https://www.welearnyoulearn.com` (the live platform). Build only once welearnyoulearn/prototype dev has been promoted to prod, because the app expects dev's API | App Bundle (`.aab`) |
 
 The dev app is named **WLYL Parent Dev**, has a dark icon with a yellow DEV
 mark, and installs beside the Play Store app on the same phone. Only the
