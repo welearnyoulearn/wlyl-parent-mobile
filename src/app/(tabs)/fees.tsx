@@ -33,7 +33,7 @@ export default function FeesScreen() {
   const [picked, setPicked] = useState<string | null>(null)
   const shownYear = picked ?? year
   const path = student ? `/api/parent/fees?school_id=${student.school_id}&student_id=${student.id}${picked ? `&academic_year=${encodeURIComponent(picked)}` : ''}` : null
-  const { data, error, loading, refreshing, refresh } = useApi<Fees>(path)
+  const { data, error, code, loading, refreshing, refresh } = useApi<Fees>(path)
   const years = useApi<AcademicYear[]>(student ? `/api/academic-years?school_id=${student.school_id}` : null)
 
   const [tab, setTab] = useState<'dues' | 'payments' | 'all'>('dues')
@@ -67,7 +67,8 @@ export default function FeesScreen() {
     return (
       <Screen refreshing={refreshing} onRefresh={refresh}>
         {yearPicker}
-        {error === 'Forbidden' || error.includes('403')
+        {/* Only the school having fees switched off means "not enabled"; any other refusal is an error to retry. */}
+        {code === 'FEATURE_DISABLED'
           ? <Alert tone="info">{t.fees.notEnabled}</Alert>
           : <ErrorState message={error} onRetry={refresh} busy={refreshing} />}
       </Screen>
@@ -83,12 +84,15 @@ export default function FeesScreen() {
   }
 
   const s = data.summary
-  const paidPct = s.total_due > 0 ? Math.round(((s.total_paid + s.total_waived) / s.total_due) * 100) : 100
+  // No bar at all when nothing was billed: 0 of 0 is not "100% paid".
+  const paidPct = s.total_due > 0 ? Math.round(((s.total_paid + s.total_waived) / s.total_due) * 100) : null
+  const noFees = data.ledger.length === 0
   const dues = data.ledger.filter(r => r.status !== 'paid' && r.status !== 'waived')
   const online = has('online-payments')
   const pending = online ? data.ledger.filter(payable) : []
   const chosen = pending.filter(r => selected.has(r.id))
   const prior = data.prior_dues
+  const priorDue = !!prior && num(prior.total) > 0
   const toggle = (id: number) => setSelected(prev => {
     const next = new Set(prev)
     if (!next.delete(id)) next.add(id)
@@ -103,7 +107,8 @@ export default function FeesScreen() {
       const html = receiptHtml(p, data!.payments, { school: me?.school_name ?? null, student: student.name, className: `${student.grade}-${student.section}` }, t)
       await shareReceipt(html, p.receipt_number)
     } catch (e) {
-      setReceiptError(e instanceof Error ? e.message : t.fees.receiptError)
+      console.warn('[receipt]', e)
+      setReceiptError(t.fees.receiptError)
     }
   }
 
@@ -117,19 +122,23 @@ export default function FeesScreen() {
           <Text className="flex-1 text-[13px] text-muted-foreground" accessibilityRole="header">{t.fees.outstandingHeader(shownYear ?? t.fees.thisYear)}</Text>
           {s.overdue_count > 0
             ? <Text className="text-[13px] font-semibold text-danger">{t.fees.overdueChip(s.overdue_count)}</Text>
-            : s.total_outstanding === 0 ? <Text className="text-[13px] font-semibold text-success">{t.allClear}</Text> : null}
+            : s.total_outstanding === 0 && !noFees && !priorDue ? <Text className="text-[13px] font-semibold text-success">{t.allClear}</Text> : null}
         </View>
         <View className="gap-0.5">
           <Text className={`text-[34px] font-bold leading-10 tracking-tight ${s.overdue_count > 0 ? 'text-danger' : 'text-foreground'}`} testID="fees-outstanding" numberOfLines={1} adjustsFontSizeToFit>{inr(s.total_outstanding)}</Text>
           {num(s.carried_outstanding) > 0 && <Text className="text-[13px] text-warning" testID="fees-carried">{t.fees.carriedIncl(inr(s.carried_outstanding))}</Text>}
         </View>
-        <Bar pct={paidPct} className="bg-success-graphic" label={t.fees.paidSummary(inr(s.total_paid), '', inr(s.total_due))} />
-        <Text className="text-[13px] text-muted-foreground">{t.fees.paidSummary(inr(s.total_paid), s.total_waived > 0 ? t.fees.concessionSuffix(inr(s.total_waived)) : '', inr(s.total_due))}</Text>
+        {noFees ? <Text className="text-[13px] text-muted-foreground" testID="fees-none-setup">{t.fees.noFeesSetup}</Text> : (
+          <>
+            {paidPct !== null && <Bar pct={paidPct} className="bg-success-graphic" label={t.fees.paidSummary(inr(s.total_paid), '', inr(s.total_due))} />}
+            <Text className="text-[13px] text-muted-foreground">{t.fees.paidSummary(inr(s.total_paid), s.total_waived > 0 ? t.fees.concessionSuffix(inr(s.total_waived)) : '', inr(s.total_due))}</Text>
+          </>
+        )}
         {!online && s.total_outstanding > 0 && <Text className="text-[13px] leading-5 text-foreground" testID="fees-pay-at-office">{t.fees.payAtOffice}</Text>}
         {pending.length > 0 && <View className="mt-1"><Button label={t.fees.payByUpi(inr(sum(pending)))} onPress={() => setPaying(pending)} testID="pay-now-btn" /></View>}
       </Panel>
 
-      {prior && num(prior.total) > 0 && (
+      {prior && priorDue && (
         <View className="gap-1 rounded-2xl bg-warning-soft px-4 py-3" testID="fees-prior-dues" accessibilityRole="alert">
           <Text className="text-[15px] font-bold text-warning">{t.fees.priorDuesTitle(inr(prior.total))}</Text>
           <Text className="text-xs leading-4 text-warning">{t.fees.priorDuesHint}</Text>
@@ -161,7 +170,9 @@ export default function FeesScreen() {
 
       {tab === 'dues' && (
         <View>
-          {dues.length === 0 ? <Empty icon={CheckCircle2} title={t.fees.nothingDueTitle} hint={t.fees.nothingDueHint} /> : <Ledger rows={dues} {...ledgerProps} />}
+          {dues.length > 0 ? <Ledger rows={dues} {...ledgerProps} />
+            : noFees ? <Empty icon={Receipt} title={t.fees.noFeesSetup} />
+            : <Empty icon={CheckCircle2} title={priorDue ? t.fees.nothingDueThisYear : t.fees.nothingDueTitle} hint={t.fees.nothingDueHint} />}
         </View>
       )}
 

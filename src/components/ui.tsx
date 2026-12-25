@@ -11,7 +11,8 @@ import * as Haptics from 'expo-haptics'
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context'
 import { useCSSVariable, useUniwind, withUniwind } from 'uniwind'
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Eye, EyeOff, Info, WifiOff, X, type LucideIcon } from 'lucide-react-native'
-import { initials } from '@/lib/api'
+import { calendarDate, initials } from '@/lib/api'
+import { isConnectionKey, plainKey } from '@/lib/network'
 import { useT, type Strings } from '@/lib/i18n'
 import { useSession, type Lang, type ThemePref } from '@/stores/session'
 
@@ -125,12 +126,13 @@ export function scoreColor(c: Colors, pct: number | null, failed = false) {
 export const scoreBarClass = (pct: number | null, failed = false) =>
   failed ? 'bg-danger-graphic' : pct === null ? 'bg-border' : pct >= 90 ? 'bg-success-graphic' : pct >= 75 ? 'bg-primary' : 'bg-warning-graphic'
 
-// "Network request failed" is what a phone with no signal gets; say that in the parent's language.
+// The last check before an error reaches the screen: technical wording and lost connections become plain words
+// in the parent’s language; a school's own message is shown as it is.
 export function friendlyError(message: string, t: Strings) {
-  if (/network request failed|failed to fetch|network error|load failed/i.test(message)) return t.ui.offline
-  if (/request failed \(5\d\d\)/i.test(message)) return t.ui.serverError
-  return message
+  const key = plainKey(message)
+  return key ? t.ui.network[key] : message
 }
+export const useFriendlyError = () => { const t = useT(); return (message: string) => friendlyError(message, t) }
 
 // ---------------------------------------------------------------- brand
 
@@ -275,11 +277,11 @@ export function IconBadge({ icon: Icon, tint = 'muted', size = 36, round = false
 
 // A date set as type: the day large, the month small above. `tint` is accepted for older callers.
 export function DateBadge({ date }: { date: string; tint?: Exclude<Tint, 'muted'> }) {
-  const d = new Date(date)
+  const { date: d, timeZone } = calendarDate(date)
   return (
     <View className="w-10 shrink-0 items-center">
-      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short' })}</Text>
-      <Text className="text-xl font-bold leading-6 text-foreground">{d.getDate()}</Text>
+      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short', timeZone })}</Text>
+      <Text className="text-xl font-bold leading-6 text-foreground">{d.toLocaleString('en-IN', { day: 'numeric', timeZone })}</Text>
     </View>
   )
 }
@@ -392,8 +394,9 @@ export function Alert({ children, tone = 'danger', action }: {
   const t = useT()
   const c = useColors()
   const a = ALERT[tone]
-  const text = typeof children === 'string' ? friendlyError(children, t) : children
-  const Icon = typeof children === 'string' && text === t.ui.offline ? WifiOff : a.icon
+  const isError = typeof children === 'string' && (tone === 'danger' || tone === 'warning')
+  const text = isError ? friendlyError(children, t) : children
+  const Icon = isError && isConnectionKey(plainKey(children)) ? WifiOff : a.icon
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID={tone === 'danger' ? 'error-alert' : `alert-${tone}`}
       className={`flex-row items-start gap-3 rounded-xl px-4 py-3 ${a.cls}`}>
@@ -414,11 +417,12 @@ export function Alert({ children, tone = 'danger', action }: {
 export function ErrorState({ message, onRetry, busy = false }: { message: string; onRetry?: () => void; busy?: boolean }) {
   const t = useT()
   const text = friendlyError(message, t)
-  const offline = text === t.ui.offline
+  const key = plainKey(message)
+  const offline = isConnectionKey(key)
   return (
     <Panel className="items-center gap-3 px-6 py-10" testID="error-alert">
       <IconTile icon={offline ? WifiOff : AlertCircle} tone={offline ? 'muted' : 'red'} size="lg" />
-      <Text accessibilityRole="alert" className="text-center font-display text-lg text-foreground">{offline ? t.ui.offlineTitle : t.ui.errorTitle}</Text>
+      <Text accessibilityRole="alert" className="text-center font-display text-lg text-foreground">{offline ? t.ui.connectionTitle[key] : t.ui.errorTitle}</Text>
       <Text className="text-center text-sm leading-5 text-muted-foreground">{text}</Text>
       {onRetry && <View className="mt-2 w-full max-w-60"><Button label={t.tryAgain} onPress={onRetry} loading={busy} variant="secondary" testID="retry-btn" /></View>}
     </Panel>

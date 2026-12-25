@@ -1,17 +1,21 @@
 import { View } from 'react-native'
 import { useRouter, type Href } from 'expo-router'
 import { CalendarDays, BookOpenCheck, ClipboardList, Library, CreditCard, MessagesSquare, Search, type LucideIcon } from 'lucide-react-native'
-import { useSession } from '@/stores/session'
+import { useHas } from '@/stores/session'
 import { IconBadge, PressableScale, Text, type Tint } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
 
 // Labels resolve against the current language's strings.
 // `hideWhenOff`: features still before launch (seeded off everywhere) are left out rather than shown as Off.
-export type AppLink = { id: string; label: (t: Strings) => string; icon: LucideIcon; tint: Tint; route: Href; feature?: string; hideWhenOff?: boolean }
+export type AppLink = { id: string; label: (t: Strings) => string; icon: LucideIcon; tint: Tint; route: Href; feature?: string; also?: string; hideWhenOff?: boolean }
+
+// A link shows only when the school's plan includes its feature (and `also`, if set).
+export const linkOn = (l: { feature?: string; also?: string }, has: (feature: string) => boolean) =>
+  (!l.feature || has(l.feature)) && (!l.also || has(l.also))
 
 // Shared by Home's Quick Links and the More tab.
 export const CHILD_LINKS: AppLink[] = [
-  { id: 'pay-online', label: t => t.quickLinks.payFees, icon: CreditCard, tint: 'green', route: '/fees', feature: 'online-payments' },
+  { id: 'pay-online', label: t => t.quickLinks.payFees, icon: CreditCard, tint: 'green', route: '/fees', feature: 'online-payments', also: 'fee-management' },
   { id: 'daily-report', label: t => t.quickLinks.dailyReport, icon: ClipboardList, tint: 'violet', route: '/daily-report', feature: 'daily-quiz', hideWhenOff: true },
   // Platform #558/#575 and #538: seeded off everywhere, so left out until the school turns them on.
   { id: 'teacher-chat', label: t => t.screenTitles.teacherChat, icon: MessagesSquare, tint: 'blue', route: '/teacher-chat', feature: 'teacher-chat', hideWhenOff: true },
@@ -45,14 +49,14 @@ function Tile({ id, label, icon, tint, onPress }: {
 // Home's shortcuts, as one plain row inside a single surface.
 export function QuickLinks() {
   const router = useRouter()
-  const has = useSession(s => s.has)
+  const has = useHas()
   const t = useT()
   return (
     <View className="flex-row flex-wrap rounded-2xl border border-border bg-card px-1 py-1.5" accessibilityLabel={t.quickLinks.title}>
-      {[...CHILD_LINKS, ...SCHOOL_LINKS].filter(l => !l.hideWhenOff || !l.feature || has(l.feature)).map(l => {
-        const on = !l.feature || has(l.feature)
-        return <Tile key={l.id} id={l.id} label={l.label(t)} icon={l.icon} tint={l.tint} onPress={on ? () => router.push(l.route) : undefined} />
-      })}
+      {/* Features outside the school's plan are left out, not shown as Off. */}
+      {[...CHILD_LINKS, ...SCHOOL_LINKS].filter(l => linkOn(l, has)).map(l => (
+        <Tile key={l.id} id={l.id} label={l.label(t)} icon={l.icon} tint={l.tint} onPress={() => router.push(l.route)} />
+      ))}
     </View>
   )
 }

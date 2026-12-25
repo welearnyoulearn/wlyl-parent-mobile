@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed (prototype#628)
+- No technical wording on any screen. "fetch failed: java.net.UnknownHostException…", "Request failed (502)" and database text now read as plain words, in English and Telugu: no internet, slow internet, Wi-Fi that needs a sign-in, busy server. `src/lib/network.ts` is the one place this happens; the student and teacher apps carry the same file.
+- Loading is tried again by itself after a dropped connection or a busy server. Anything that saves (a fee payment, a leave request) is sent once only; if the reply is lost, the parent is told to check before trying again.
+- A bar at the bottom says when there is no internet. Pages that could not load fill in by themselves when it is back.
+- A Wi-Fi sign-in page is no longer taken for school data, or saved in place of a textbook.
+- A page that breaks shows a calm screen with Try again instead of closing the app. Links the phone cannot open say so.
+
 ### Added (dev and prod versions)
 - Two versions of the app, like the website: `preview` and `development` builds are **WLYL Parent Dev** (package `com.welearnyoulearn.wlyl.dev`, dark icon with a DEV mark) on the dev platform and install beside the store app; `production` builds stay the Play Store app (`com.welearnyoulearn.wlyl`). Chosen by `APP_VARIANT` in `eas.json` through `app.config.ts`.
 

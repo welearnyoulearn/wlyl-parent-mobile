@@ -2,6 +2,7 @@
 // (.webref/app_parent_translations.ts) reuse the same name and English text;
 // app-only screens (login, exam detail, book reader, etc.) add their own keys.
 import { useSession, type Lang } from '@/stores/session'
+import { CONNECTION_TITLE, NETWORK_TEXT, type ConnectionKind, type NetworkKey } from '@/lib/network'
 
 export type { Lang }
 export type Strings = typeof en
@@ -55,8 +56,10 @@ const en = {
     feesOverdue: (n: number, amt: string) => `${n} fee${n > 1 ? 's' : ''} overdue · ${amt} outstanding`,
     resultsWaiting: (n: number) => `${n} result${n > 1 ? 's' : ''} waiting for your acknowledgement`,
     attendance: 'Attendance',
-    feesDue: 'Fees due',
+    feesOutstanding: 'Outstanding',
     tapToPay: 'Tap to pay',
+    payAtSchool: 'Pay at the school office',
+    feesEarlierYears: 'Earlier years unpaid',
     examsTitle: 'Exams',
     latestResult: 'Latest result',
     tapToViewMarkSheet: 'Tap to view mark sheet',
@@ -112,11 +115,14 @@ const en = {
     plusHalfDays: (n: number) => `+ ${n} half day${n > 1 ? 's' : ''}`,
     streakTitle: 'Full days in a row',
     lateThisMonth: (n: number) => `${n} late this month`,
+    lateArrivals: 'Late arrivals',
+    thisMonthPhrase: 'this month',
+    inMonth: (month: string) => `in ${month}`,
     noLate: 'no late arrivals',
-    bandGood: 'Excellent attendance this month. Keep it up!',
+    bandGood: (when: string) => `Excellent attendance ${when}. Keep it up!`,
     bandWatch: 'Attendance is a little low. Try to avoid further absences.',
     bandLow: 'Attendance is below 75%. Please speak with the class teacher.',
-    bandNone: 'No attendance has been recorded this month yet.',
+    bandNone: (when: string) => `No attendance recorded ${when}.`,
     notMarked: 'Not marked',
     morning: 'Morning',
     afternoon: 'Afternoon',
@@ -134,7 +140,7 @@ const en = {
     absencesTitle: 'Absences and late arrivals',
     sessionsLine: (attended: number, marked: number, pctText: string) => `${attended}/${marked} sessions · ${pctText}`,
     fullAttendanceTitle: 'Full attendance',
-    fullAttendanceHint: 'No absences or late arrivals this month.',
+    fullAttendanceHint: (when: string) => `No absences or late arrivals ${when}.`,
   },
 
   // Exams: src/app/(tabs)/exams.tsx
@@ -204,6 +210,7 @@ const en = {
     tabPayments: 'Payments',
     tabAll: 'All items',
     nothingDueTitle: 'Nothing due',
+    nothingDueThisYear: 'Nothing due for this year',
     nothingDueHint: 'All fee items for this year are settled.',
     noPaymentsYet: 'No payments yet',
     concessionsTitle: 'Concessions',
@@ -219,6 +226,7 @@ const en = {
     title: 'Pay fees by UPI',
     subtitle: 'Pay from any UPI app, then enter the transaction ID so the school can verify it.',
     noUpi: "Your school hasn't set up UPI payments yet. Please pay at the school office.",
+    loadError: "Couldn't load the school's UPI details. Check your connection and try again.",
     amountLabel: (total: string) => `Amount (up to ${total})`,
     payingTo: (name: string) => `Paying to ${name}`,
     payWithApp: (amt: string) => `Pay ${amt} with UPI app`,
@@ -271,6 +279,7 @@ const en = {
     labelOther: 'Other',
     nothingOn: (date: string) => `${date} — nothing scheduled.`,
     nothingThisMonth: 'Nothing scheduled this month.',
+    nothingInMonth: (month: string) => `Nothing scheduled in ${month}.`,
   },
 
   // Syllabus: src/app/syllabus.tsx
@@ -280,6 +289,8 @@ const en = {
     emptyHint: (name: string) => `Topics appear here as ${name}'s teachers mark them taught.`,
     taughtBy: (name: string) => `Taught by ${name}`,
     topicsTaught: (covered: number, total: number) => `${covered} of ${total} topics taught`,
+    // The platform's completion_pct gives each chapter an equal share, so it is labelled as such.
+    pctByChapter: (pct: number) => `${pct}% by chapter`,
     semester: (n: number) => `Semester ${n}`,
     taughtWord: 'Taught',
     noTopicsYet: 'No topics added to this chapter yet.',
@@ -388,13 +399,13 @@ const en = {
   // Forgot password: src/app/forgot-password.tsx
   forgotPassword: {
     title: 'Forgot password?',
-    subtitle: "We'll send a reset link to your registered email or phone",
+    subtitle: "Enter your registered email or phone. We'll email you a reset link.",
     identifierLabel: 'Registered email or phone',
     send: 'Send reset link',
     sending: 'Sending…',
     error: 'Could not send the reset link. Please try again.',
     sentTitle: 'Reset link sent',
-    sent: (id: string) => `If ${id} is registered, you'll receive a reset link within a few minutes (email and/or WhatsApp). Valid for 1 hour.`,
+    sent: (id: string) => `If ${id} is registered, a reset link will reach the account's email within a few minutes. Valid for 1 hour.`,
     openLink: 'Open the link to set a new password, then sign in here.',
     back: '← Back to sign in',
     notFound: "We couldn't find an account with that email or mobile number. Check it and try again.",
@@ -591,7 +602,7 @@ const en = {
   // Launch animation: src/components/launch-screen.tsx. One line per icon, shown in turn.
   launch: {
     tagline: "Your child's school, in your pocket",
-    tips: ['Pay fees in a tap', 'See attendance every day', 'Results the moment they are out', 'Never miss a school notice'],
+    tips: ['See fees and receipts', 'See attendance every day', 'Results the moment they are out', 'Never miss a school notice'],
     brand: 'WLYL',
     brandLine: 'We Learn, You Learn',
   },
@@ -617,8 +628,10 @@ const en = {
     attendance: 'Attendance',
     quiz: 'Daily quiz',
     doubts: 'Doubts',
-    attendanceWord: { present: 'Present', absent: 'Absent', late: 'Late', not_marked: 'Not marked yet' } as Record<string, string>,
-    lateHint: 'It can still be taken late for 7 days.',
+    // Doubts are the ones open right now, so on an earlier day they are labelled as such.
+    doubtsNow: 'Doubts open now',
+    attendanceWord: { present: 'Present', absent: 'Absent', late: 'Late', not_marked: 'Not marked yet', holiday: 'Holiday' } as Record<string, string>,
+    lateHint: (lastDay: string) => `It can still be taken late until ${lastDay}.`,
     doubtsNone: 'None open',
     doubtsOpen: (n: number) => `${n} not clarified yet`,
     doubtsWaiting: (n: number) => `${n} waiting for the teacher`,
@@ -627,6 +640,7 @@ const en = {
     taught: 'Taught in class',
     taughtNone: 'No topics were marked as taught this day.',
     openDoubts: (name: string) => `${name}'s open doubts`,
+    openDoubtsNow: (name: string) => `${name}'s doubts open now`,
     waitingTeacher: 'Waiting for teacher',
     answered: 'Answered',
     homeTitle: (name: string) => `${name}'s day`,
@@ -757,8 +771,11 @@ const en = {
   // Shared bits: src/components/ui.tsx
   ui: {
     loading: 'Loading', showPassword: 'Show password', hidePassword: 'Hide password', required: 'required',
-    offline: "You're offline. Check your internet connection and try again.", offlineTitle: 'No internet connection',
-    serverError: 'The school server had a problem. Please try again in a moment.', errorTitle: 'Something went wrong',
+    errorTitle: 'Something went wrong',
+    network: NETWORK_TEXT as Record<NetworkKey, string>,
+    connectionTitle: CONNECTION_TITLE as Record<ConnectionKind, string>,
+    cantOpen: 'This phone couldn’t open that',
+    crashHint: 'This screen hit a problem. Your information is safe with the school.',
   },
 
   // Android notification channel names: src/lib/push.ts
@@ -808,8 +825,10 @@ const te: typeof en = {
     feesOverdue: (n, amt) => `${n} రుసుము${n > 1 ? 'లు' : ''} ఆలస్యం · ${amt} బాకీ`,
     resultsWaiting: (n) => `${n} ఫలితం${n > 1 ? 'లు' : ''} మీ నిర్ధారణ కోసం వేచి ఉన్నాయి`,
     attendance: 'హాజరు',
-    feesDue: 'రుసుము బాకీ',
+    feesOutstanding: 'బాకీ',
     tapToPay: 'చెల్లించడానికి నొక్కండి',
+    payAtSchool: 'పాఠశాల కార్యాలయంలో చెల్లించండి',
+    feesEarlierYears: 'గత సంవత్సరాల బాకీ ఉంది',
     examsTitle: 'పరీక్షలు',
     latestResult: 'తాజా ఫలితం',
     tapToViewMarkSheet: 'మార్క్ షీట్ చూడటానికి నొక్కండి',
@@ -863,11 +882,14 @@ const te: typeof en = {
     plusHalfDays: (n) => `+ ${n} సగం రోజులు`,
     streakTitle: 'వరుసగా పూర్తి రోజులు',
     lateThisMonth: (n) => `ఈ నెల ${n} ఆలస్యాలు`,
+    lateArrivals: 'ఆలస్యాలు',
+    thisMonthPhrase: 'ఈ నెల',
+    inMonth: (month) => `${month}లో`,
     noLate: 'ఆలస్యాలు లేవు',
-    bandGood: 'ఈ నెల హాజరు అద్భుతంగా ఉంది. ఇలాగే కొనసాగించండి!',
+    bandGood: (when) => `${when} హాజరు అద్భుతంగా ఉంది. ఇలాగే కొనసాగించండి!`,
     bandWatch: 'హాజరు కొంచెం తక్కువగా ఉంది. ఇంకా గైర్హాజరు కాకుండా చూడండి.',
     bandLow: 'హాజరు 75% కంటే తక్కువగా ఉంది. దయచేసి తరగతి ఉపాధ్యాయునితో మాట్లాడండి.',
-    bandNone: 'ఈ నెల ఇంకా హాజరు నమోదు కాలేదు.',
+    bandNone: (when) => `${when} హాజరు నమోదు కాలేదు.`,
     notMarked: 'నమోదు కాలేదు',
     morning: 'ఉదయం',
     afternoon: 'మధ్యాహ్నం',
@@ -885,7 +907,7 @@ const te: typeof en = {
     absencesTitle: 'గైర్హాజరులు మరియు ఆలస్యాలు',
     sessionsLine: (attended, marked, pctText) => `${attended}/${marked} సెషన్లు · ${pctText}`,
     fullAttendanceTitle: 'పూర్తి హాజరు',
-    fullAttendanceHint: 'ఈ నెలలో గైర్హాజరులు లేదా ఆలస్యాలు లేవు.',
+    fullAttendanceHint: (when) => `${when} గైర్హాజరులు లేదా ఆలస్యాలు లేవు.`,
   },
 
   exams: {
@@ -953,6 +975,7 @@ const te: typeof en = {
     tabPayments: 'చెల్లింపులు',
     tabAll: 'అన్ని అంశాలు',
     nothingDueTitle: 'ఏమీ బాకీ లేదు',
+    nothingDueThisYear: 'ఈ సంవత్సరానికి ఏమీ బాకీ లేదు',
     nothingDueHint: 'ఈ సంవత్సరం అన్ని రుసుము అంశాలు పరిష్కరించబడ్డాయి.',
     noPaymentsYet: 'ఇంకా చెల్లింపులు లేవు',
     concessionsTitle: 'మాఫీలు',
@@ -967,6 +990,7 @@ const te: typeof en = {
     title: 'UPI ద్వారా రుసుము చెల్లించండి',
     subtitle: 'ఏదైనా UPI యాప్ నుండి చెల్లించి, పాఠశాల ధృవీకరించడానికి ట్రాన్సాక్షన్ ఐడి నమోదు చేయండి.',
     noUpi: 'మీ పాఠశాల ఇంకా UPI చెల్లింపులు సెట్ చేయలేదు. దయచేసి పాఠశాల కార్యాలయంలో చెల్లించండి.',
+    loadError: 'పాఠశాల UPI వివరాలను లోడ్ చేయలేకపోయాము. మీ ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
     amountLabel: (total) => `మొత్తం (${total} వరకు)`,
     payingTo: (name) => `${name}కి చెల్లిస్తున్నారు`,
     payWithApp: (amt) => `UPI యాప్‌తో ${amt} చెల్లించు`,
@@ -1017,6 +1041,7 @@ const te: typeof en = {
     labelOther: 'ఇతర',
     nothingOn: (date) => `${date} — ఏమీ షెడ్యూల్ కాలేదు.`,
     nothingThisMonth: 'ఈ నెలలో ఏమీ షెడ్యూల్ కాలేదు.',
+    nothingInMonth: (month) => `${month}లో ఏమీ షెడ్యూల్ కాలేదు.`,
   },
 
   syllabus: {
@@ -1025,6 +1050,7 @@ const te: typeof en = {
     emptyHint: (name) => `${name} యొక్క ఉపాధ్యాయులు పాఠాలు బోధించినట్లు గుర్తించినప్పుడు అంశాలు ఇక్కడ కనిపిస్తాయి.`,
     taughtBy: (name) => `${name} బోధిస్తున్నారు`,
     topicsTaught: (covered, total) => `${total}లో ${covered} అంశాలు బోధించారు`,
+    pctByChapter: (pct) => `అధ్యాయాల వారీగా ${pct}%`,
     semester: (n) => `సెమిస్టర్ ${n}`,
     taughtWord: 'బోధించారు',
     noTopicsYet: 'ఈ చాప్టర్‌కు ఇంకా అంశాలు చేర్చలేదు.',
@@ -1125,13 +1151,13 @@ const te: typeof en = {
 
   forgotPassword: {
     title: 'పాస్‌వర్డ్ మర్చిపోయారా?',
-    subtitle: 'మీ నమోదైన ఇమెయిల్ లేదా ఫోన్‌కు రీసెట్ లింక్ పంపుతాము',
+    subtitle: 'మీ నమోదైన ఇమెయిల్ లేదా ఫోన్ నమోదు చేయండి. రీసెట్ లింక్‌ను ఇమెయిల్ ద్వారా పంపుతాము.',
     identifierLabel: 'నమోదైన ఇమెయిల్ లేదా ఫోన్',
     send: 'రీసెట్ లింక్ పంపండి',
     sending: 'పంపుతున్నాము…',
     error: 'రీసెట్ లింక్ పంపలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.',
     sentTitle: 'రీసెట్ లింక్ పంపబడింది',
-    sent: (id) => `${id} నమోదై ఉంటే, కొన్ని నిమిషాల్లో మీకు రీసెట్ లింక్ వస్తుంది (ఇమెయిల్ మరియు/లేదా WhatsApp). ఇది 1 గంట వరకు చెల్లుతుంది.`,
+    sent: (id) => `${id} నమోదై ఉంటే, కొన్ని నిమిషాల్లో ఖాతా ఇమెయిల్‌కు రీసెట్ లింక్ వస్తుంది. ఇది 1 గంట వరకు చెల్లుతుంది.`,
     openLink: 'కొత్త పాస్‌వర్డ్ సెట్ చేయడానికి లింక్ తెరవండి, తర్వాత ఇక్కడ సైన్ ఇన్ చేయండి.',
     back: '← సైన్ ఇన్‌కు తిరిగి',
     notFound: 'ఆ ఇమెయిల్ లేదా మొబైల్ నంబర్‌తో ఖాతా కనుగొనలేకపోయాము. తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
@@ -1319,7 +1345,7 @@ const te: typeof en = {
 
   launch: {
     tagline: 'మీ పిల్లల పాఠశాల, మీ జేబులోనే',
-    tips: ['ఒక్క ట్యాప్‌తో ఫీజు చెల్లించండి', 'ప్రతిరోజూ హాజరు చూడండి', 'ఫలితాలు వచ్చిన వెంటనే చూడండి', 'పాఠశాల నోటీసులను మిస్ కాకండి'],
+    tips: ['రుసుములు, రసీదులు చూడండి', 'ప్రతిరోజూ హాజరు చూడండి', 'ఫలితాలు వచ్చిన వెంటనే చూడండి', 'పాఠశాల నోటీసులను మిస్ కాకండి'],
     brand: 'WLYL',
     brandLine: 'మేము నేర్చుకుంటాం, మీరు నేర్చుకుంటారు',
   },
@@ -1342,8 +1368,9 @@ const te: typeof en = {
     attendance: 'హాజరు',
     quiz: 'రోజువారీ క్విజ్',
     doubts: 'సందేహాలు',
-    attendanceWord: { present: 'హాజరు', absent: 'గైర్హాజరు', late: 'ఆలస్యం', not_marked: 'ఇంకా నమోదు కాలేదు' },
-    lateHint: 'ఇది ఇంకా 7 రోజుల వరకు ఆలస్యంగా రాయవచ్చు.',
+    doubtsNow: 'ప్రస్తుత సందేహాలు',
+    attendanceWord: { present: 'హాజరు', absent: 'గైర్హాజరు', late: 'ఆలస్యం', not_marked: 'ఇంకా నమోదు కాలేదు', holiday: 'సెలవు' },
+    lateHint: (lastDay) => `ఇది ఇంకా ${lastDay} వరకు ఆలస్యంగా రాయవచ్చు.`,
     doubtsNone: 'ఏవీ లేవు',
     doubtsOpen: (n) => `${n} ఇంకా స్పష్టం కాలేదు`,
     doubtsWaiting: (n) => `${n} ఉపాధ్యాయుని కోసం వేచి ఉన్నాయి`,
@@ -1352,6 +1379,7 @@ const te: typeof en = {
     taught: 'తరగతిలో బోధించినవి',
     taughtNone: 'ఈ రోజు బోధించినట్లు ఏ అంశాలూ నమోదు కాలేదు.',
     openDoubts: (name) => `${name} సందేహాలు`,
+    openDoubtsNow: (name) => `${name} ప్రస్తుత సందేహాలు`,
     waitingTeacher: 'ఉపాధ్యాయుని కోసం వేచి ఉంది',
     answered: 'సమాధానం వచ్చింది',
     homeTitle: (name) => `${name} రోజు`,
@@ -1478,8 +1506,28 @@ const te: typeof en = {
 
   ui: {
     loading: 'లోడ్ అవుతున్నది', showPassword: 'పాస్‌వర్డ్ చూపించు', hidePassword: 'పాస్‌వర్డ్ దాచు', required: 'తప్పనిసరి',
-    offline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ఇంటర్నెట్ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.', offlineTitle: 'ఇంటర్నెట్ కనెక్షన్ లేదు',
-    serverError: 'పాఠశాల సర్వర్‌లో సమస్య వచ్చింది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.', errorTitle: 'ఏదో పొరపాటు జరిగింది',
+    errorTitle: 'ఏదో పొరపాటు జరిగింది',
+    network: {
+      offline: 'ఇంటర్నెట్ అందడం లేదు. మీ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+      slow: 'చాలా సమయం పడుతోంది. మీ ఇంటర్నెట్ నెమ్మదిగా ఉండవచ్చు. మళ్లీ ప్రయత్నించండి.',
+      unsure: 'సమాధానం రాకముందే కనెక్షన్ పోయింది. మళ్లీ ప్రయత్నించే ముందు ఇది సేవ్ అయిందో లేదో చూడండి.',
+      blocked: 'మీ Wi-Fi కనెక్షన్‌ను అడ్డుకుంటోంది. ముందుగా ఆ నెట్‌వర్క్‌లో సైన్ ఇన్ చేయాల్సి ఉండవచ్చు.',
+      secure: 'సురక్షిత కనెక్షన్ కుదరలేదు. మీ ఫోన్‌లో తేదీ, సమయం సరిగ్గా ఉన్నాయో చూడండి లేదా వేరే నెట్‌వర్క్ వాడండి.',
+      server: 'మా వైపు ఏదో పొరపాటు జరిగింది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
+      busy: 'సర్వర్ ఇప్పుడు బిజీగా ఉంది. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.',
+      tries: 'చాలాసార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.',
+      signIn: 'మీ సెషన్ ముగిసింది. మళ్లీ సైన్ ఇన్ చేయండి.',
+      access: 'దీన్ని చూడటానికి మీకు అనుమతి లేదు.',
+      missing: 'మీరు వెతుకుతున్నది కనిపించలేదు.',
+      tooLarge: 'ఈ ఫైల్ చాలా పెద్దది. చిన్న ఫైల్ ఎంచుకోండి.',
+      generic: 'ఏదో పొరపాటు జరిగింది. మళ్లీ ప్రయత్నించండి.',
+    },
+    connectionTitle: {
+      offline: 'ఇంటర్నెట్ కనెక్షన్ లేదు', slow: 'మీ ఇంటర్నెట్ నెమ్మదిగా ఉంది', unsure: 'కనెక్షన్ పోయింది',
+      blocked: 'మీ Wi-Fi యాప్‌ను అడ్డుకుంటోంది', secure: 'సురక్షిత కనెక్షన్ లేదు',
+    },
+    cantOpen: 'ఈ ఫోన్‌లో దాన్ని తెరవలేకపోయాము',
+    crashHint: 'ఈ పేజీలో సమస్య వచ్చింది. మీ సమాచారం పాఠశాల వద్ద భద్రంగా ఉంది.',
   },
 
   pushChannels: { exams: 'పరీక్షలు', results: 'ఫలితాలు', fees: 'ఫీజులు', absent: 'హాజరు', messages: 'బడి సందేశాలు', birthday: 'పుట్టినరోజులు' },

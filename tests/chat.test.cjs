@@ -38,3 +38,10 @@ test('A teacher chat push opens Teacher chats; other pushes keep their link', ()
   assert.equal(push.routeForPush('/somewhere-else', 'other'), '/notifications')
   assert.equal(push.routeForPush(undefined), '/notifications')
 })
+
+test('A push never opens a screen the school plan leaves out', () => {
+  const noFees = f => f !== 'fee-management' && f !== 'teacher-chat'
+  assert.equal(push.routeForPush('/fees', 'fee_due', noFees), '/notifications')
+  assert.equal(push.routeForPush('/notifications', 'chat_parent_reply', noFees), '/notifications')
+  assert.equal(push.routeForPush('/exams', 'exam_scheduled', noFees), '/exams')
+})

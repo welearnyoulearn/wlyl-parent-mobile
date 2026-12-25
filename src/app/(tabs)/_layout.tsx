@@ -4,7 +4,7 @@ import { Redirect, Tabs, usePathname, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import { CalendarCheck, GraduationCap, House, LayoutGrid, Wallet, type LucideIcon } from 'lucide-react-native'
-import { navKeyFor, useSession } from '@/stores/session'
+import { navKeyFor, useHas, useSession } from '@/stores/session'
 import { BrandBackdrop, BrandMark, Button, ErrorState, SafeAreaView, Text, haptic, useColors } from '@/components/ui'
 import { TabHeader } from '@/components/child-header'
 import { registerForPush, useNotificationTap } from '@/lib/push'
@@ -47,7 +47,7 @@ function TabButton({ label, Icon, focused, testID, onPress, onLongPress }: {
 // tabs the school has switched off left out.
 function BottomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets()
-  const has = useSession(s => s.has)
+  const has = useHas()
   const routes = state.routes.filter(r => !FEATURE[r.name] || has(FEATURE[r.name]))
   const activeKey = state.routes[state.index]?.key
   return (
