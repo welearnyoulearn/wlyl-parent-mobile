@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react'
 import { ClassLoading } from '@/components/class-loading'
-import { Linking, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
 import { ChevronRight, GraduationCap, Phone } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
@@ -11,6 +11,7 @@ import { NoticeModal, NoticeRow, useNotices } from '@/components/notices'
 import { QuickLinks } from '@/components/quick-links'
 import { Screen, Panel, Section, Divider, Alert, Empty, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
+import { openUrl } from '@/lib/open-url'
 
 // Home answers one question: what does this child need from me today?
 // Three numbers at a glance, the things to act on, then what's coming. Each fact appears once.
@@ -286,7 +287,7 @@ function Contact({ id, name, role, phone, address }: { id: string; name: string;
         {address ? <Text className="text-[13px] leading-4 text-muted-foreground">{address}</Text> : null}
       </View>
       {phone && (
-        <Pressable onPress={() => void Linking.openURL(telHref(phone)).catch(() => null)} testID={`call-${id}`}
+        <Pressable onPress={() => void openUrl(telHref(phone))} testID={`call-${id}`}
           accessibilityRole="button" accessibilityLabel={t.home.call(name)} hitSlop={8}
           className="size-11 items-center justify-center rounded-full bg-primary-soft active:opacity-60">
           <Phone size={19} color={c.primary} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { api, ApiError } from '@/lib/api'
+import { connectionTrouble, onConnectionChange } from '@/lib/network'
 import { cacheGeneration, cachedResult, CacheResetError, loadCached } from '@/lib/request-cache'
 
 type Result<T> = { path: string; data: T | null; error: string | null; status: number | null; code: string | null }
@@ -40,6 +41,13 @@ export function useApi<T>(path: string | null) {
       .finally(() => { if (live) setRefreshing(false) })
     return () => { live = false }
   }, [path, tick])
+
+  // A screen that failed for want of internet loads by itself once the server answers again.
+  const waiting = !!path && result?.path === path && result.error !== null && result.status === null
+  useEffect(() => {
+    if (!waiting) return
+    return onConnectionChange(() => { if (!connectionTrouble()) { forceRefresh.current = true; setTick(t => t + 1) } })
+  }, [waiting])
 
   // Stable per path, so callers can put it in effect/focus dependencies.
   const refresh = useCallback(() => { if (!path) return; forceRefresh.current = true; setRefreshing(true); setTick(t => t + 1) }, [path])

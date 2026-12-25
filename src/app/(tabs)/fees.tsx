@@ -107,7 +107,8 @@ export default function FeesScreen() {
       const html = receiptHtml(p, data!.payments, { school: me?.school_name ?? null, student: student.name, className: `${student.grade}-${student.section}` }, t)
       await shareReceipt(html, p.receipt_number)
     } catch (e) {
-      setReceiptError(e instanceof Error ? e.message : t.fees.receiptError)
+      console.warn('[receipt]', e)
+      setReceiptError(t.fees.receiptError)
     }
   }
 

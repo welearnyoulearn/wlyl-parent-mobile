@@ -7,6 +7,7 @@
 // OkHttp CookieJar), so sending credentials is enough; no token handling.
 // ponytail: cookie auth, move to a bearer token on the platform if the native
 // cookie jar ever proves unreliable (see welearnyoulearn/wlyl-parent-app#7).
+import { failureText, request } from './network'
 import { clearRequestCache } from './request-cache'
 
 export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN ?? 'https://wlyl-dev.vercel.app'
@@ -227,48 +228,29 @@ let errorListener: ((error: ApiError) => void) | null = null
 export function onApiError(listener: (error: ApiError) => void) { errorListener = listener }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const controller = new AbortController()
-  let timedOut = false
-  const cancel = () => controller.abort()
-  if (init?.signal?.aborted) cancel()
-  init?.signal?.addEventListener('abort', cancel)
-  const timer = setTimeout(() => { timedOut = true; controller.abort() }, 25_000)
-  try {
-    const res = await fetch(`${API_ORIGIN}${path}`, {
-      credentials: 'include',
-      ...init,
-      signal: controller.signal,
-      // Tells the platform this is the app, so login gives a session that lasts until the parent logs out.
-      headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), 'x-wlyl-client': 'mobile', ...init?.headers },
-    })
-    const data: unknown = await res.json().catch(error => {
-      if (controller.signal.aborted) throw error
-      return {}
-    })
-    if (!res.ok) {
-      if (res.status === 401) clearRequestCache(false)
-      // Keep the failing route in Android logs without query strings or login data.
-      console.warn(`WLYL API: ${init?.method ?? 'GET'} ${path.split('?')[0]} failed (${res.status})`)
-      const body = data as { error?: string; code?: string; message?: string }
-      // access_revoked arrives as the error key, with the text to show in message.
-      const code = body.code ?? (body.error === 'access_revoked' ? body.error : undefined)
-      const msg = (code === 'access_revoked' ? body.message : body.error) ?? `Request failed (${res.status})`
-      const error = new ApiError(res.status, msg, code)
-      if (code) try { errorListener?.(error) } catch { /* the caller still gets the error */ }
-      throw error
-    }
-    // Usage pings are not data writes; they must not wipe the screens' cache every minute.
-    if (init?.method && init.method.toUpperCase() !== 'GET' && !path.startsWith('/api/usage/')) {
-      clearRequestCache(path.startsWith('/api/parent/auth/'))
-    }
-    return data as T
-  } catch (error) {
-    if (timedOut) throw new Error('The server is taking too long. Please pull down to try again.')
+  const { res, data } = await request(`${API_ORIGIN}${path}`, {
+    credentials: 'include',
+    ...init,
+    // Tells the platform this is the app, so login gives a session that lasts until sign-out.
+    headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), 'x-wlyl-client': 'mobile', ...init?.headers },
+  })
+  if (!res.ok) {
+    if (res.status === 401) clearRequestCache(false)
+    // Keep the failing route in Android logs without query strings or login data.
+    console.warn(`WLYL API: ${init?.method ?? 'GET'} ${path.split('?')[0]} failed (${res.status})`)
+    const body = (data ?? {}) as { error?: string; code?: string; message?: string }
+    // access_revoked arrives as the error key, with the text to show in message.
+    const code = body.code ?? (body.error === 'access_revoked' ? body.error : undefined)
+    const msg = failureText(res.status, code === 'access_revoked' ? body.message : body.error ?? body.message)
+    const error = new ApiError(res.status, msg, code)
+    if (code) try { errorListener?.(error) } catch { /* the caller still gets the error */ }
     throw error
-  } finally {
-    clearTimeout(timer)
-    init?.signal?.removeEventListener('abort', cancel)
   }
+  // Usage pings are not data writes; they must not wipe the screens' cache every minute.
+  if (init?.method && init.method.toUpperCase() !== 'GET' && !path.startsWith('/api/usage/')) {
+    clearRequestCache(path.startsWith('/api/parent/auth/'))
+  }
+  return data as T
 }
 
 export const num = (v: number | string | null | undefined) => Number(v ?? 0)
