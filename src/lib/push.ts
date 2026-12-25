@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
 import type { Href } from 'expo-router'
 import { api } from '@/lib/api'
 import { TRANSLATIONS, type Strings } from '@/lib/i18n'
-import { useSession } from '@/stores/session'
+import { canOpen, useSession } from '@/stores/session'
 
 // Every use of expo-notifications lives in this file. On Android, Expo Go
 // (SDK 53+) throws as soon as expo-notifications is imported, which took the
@@ -138,7 +138,7 @@ export function useNotificationTap(open: (href: Href) => void): void {
       const data = response.notification.request.content.data as Record<string, unknown> | undefined
       // Clear it so a later remount (e.g. sign out and back in) does not reopen it.
       N.clearLastNotificationResponse()
-      open(routeForPush(data?.url, data?.type, useSession.getState().has))
+      open(routeForPush(data?.url, data?.type, canOpen))
     }
     void N.getLastNotificationResponseAsync().then(handle)
     const sub = N.addNotificationResponseReceivedListener(handle)

@@ -66,6 +66,15 @@ let featureRetried = false
 // Fire-and-forget: usage analytics must never affect the parent.
 const ping = (path: string, body: object) => { void api(path, { method: 'POST', body: JSON.stringify(body) }).catch(() => null) }
 
+/**
+ * Fails closed: a feature shows only once the school's plan confirms it, so a feature the plan leaves out never
+ * flashes on screen. Until the fresh list loads, the last list seen for this school is used.
+ */
+function hasFeature({ features, featureCache, me }: Pick<SessionState, 'features' | 'featureCache' | 'me'>, feature: string): boolean {
+  if (features) return features.has(feature)
+  return !!me && featureCache?.schoolId === me.school_id && featureCache.enabled.includes(feature)
+}
+
 export const useSession = create<SessionState>()(
   persist(
     (set, get) => ({
@@ -123,13 +132,7 @@ export const useSession = create<SessionState>()(
         set({ student, childId: child.id })
       },
 
-      // Fails closed: a feature shows only once the school's plan confirms it, so a feature the plan
-      // leaves out never flashes on screen. Until the fresh list loads, the last list seen for this school is used.
-      has(feature) {
-        const { features, featureCache, me } = get()
-        if (features) return features.has(feature)
-        return !!me && featureCache?.schoolId === me.school_id && featureCache.enabled.includes(feature)
-      },
+      has(feature) { return hasFeature(get(), feature) },
 
       setLang(lang) {
         set({ lang })
@@ -231,10 +234,18 @@ onApiError(error => {
   }
 })
 
-// `has` for components that select only it: also subscribes to the feature list, so plan-gated items
-// appear as soon as the school's plan loads (has itself never changes identity).
-export function useHas(): (feature: string) => boolean {
-  useSession(s => s.features)
-  useSession(s => s.featureCache)
-  return useSession(s => s.has)
+// The React Compiler reuses has('x') for as long as `has` is the same function, so `has` is replaced whenever its
+// answers can change. Without this, items hidden while the plan loads would stay hidden after it has loaded.
+useSession.subscribe((s, prev) => {
+  if (s.features === prev.features && s.featureCache === prev.featureCache && s.me === prev.me) return
+  useSession.setState({ has: feature => hasFeature(useSession.getState(), feature) })
+})
+
+/** `has` alone, for components that need nothing else from the session. */
+export const useHas = (): ((feature: string) => boolean) => useSession(s => s.has)
+
+/** For notification taps: a tap that opens the app arrives before the school's plan is known, and still opens its screen. */
+export const canOpen = (feature: string): boolean => {
+  const { features } = useSession.getState()
+  return features === null || features.has(feature)
 }
