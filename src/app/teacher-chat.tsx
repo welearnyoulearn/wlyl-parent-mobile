@@ -6,7 +6,7 @@ import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { api } from '@/lib/api'
 import { STATUS_TONE, chatWhen, sessionsOf, type ChatList } from '@/lib/chat'
-import { Avatar, Chip, Divider, Empty, ErrorState, Panel, Row, Screen, ScreenSkeleton, Section, Text, haptic, useColors } from '@/components/ui'
+import { Alert, Avatar, Chip, Divider, Empty, ErrorState, Panel, Row, Screen, ScreenSkeleton, Section, Text, haptic, useColors } from '@/components/ui'
 import { useT } from '@/lib/i18n'
 
 // Teacher Chats (platform #558, #575), parent side: the child's teachers, then the doubts asked of
@@ -19,6 +19,7 @@ function ReplyAlerts({ studentId }: { studentId: number }) {
   const c = useColors()
   const url = `/api/parent/chat/alerts?student_id=${studentId}`
   const [instant, setInstant] = useState<boolean | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     api<{ instant: boolean }>(url).then(r => { if (live) setInstant(r.instant) }).catch(() => { if (live) setInstant(null) })
@@ -28,17 +29,21 @@ function ReplyAlerts({ studentId }: { studentId: number }) {
   const change = async (next: boolean) => {
     haptic.select()
     setInstant(next)
-    try { await api(url, { method: 'PUT', body: JSON.stringify({ instant: next }) }) } catch { setInstant(!next) }
+    setProblem(null)
+    try { await api(url, { method: 'PUT', body: JSON.stringify({ instant: next }) }) } catch (e) { setInstant(!next); setProblem(e instanceof Error ? e.message : '') }
   }
   return (
-    <Panel className="flex-row items-center gap-3 p-4">
-      <View className="flex-1 gap-0.5">
-        <Text className="text-[15px] font-semibold text-foreground">{t.chat.alerts}</Text>
-        <Text className="text-[13px] leading-5 text-muted-foreground">{t.chat.alertsHint}</Text>
-      </View>
-      <Switch value={instant} onValueChange={v => void change(v)} testID="chat-parent-instant" accessibilityLabel={t.chat.alerts}
-        trackColor={{ true: c.primary, false: c.border }} thumbColor={c.card} />
-    </Panel>
+    <View className="gap-2">
+      <Panel className="flex-row items-center gap-3 p-4">
+        <View className="flex-1 gap-0.5">
+          <Text className="text-[15px] font-semibold text-foreground">{t.chat.alerts}</Text>
+          <Text className="text-[13px] leading-5 text-muted-foreground">{t.chat.alertsHint}</Text>
+        </View>
+        <Switch value={instant} onValueChange={v => void change(v)} testID="chat-parent-instant" accessibilityLabel={t.chat.alerts}
+          trackColor={{ true: c.primary, false: c.border }} thumbColor={c.card} />
+      </Panel>
+      {problem !== null && <Alert>{problem}</Alert>}
+    </View>
   )
 }
 

@@ -1,10 +1,11 @@
-import { Linking, View, Pressable } from 'react-native'
+import { View, Pressable } from 'react-native'
 import { Stack } from 'expo-router'
 import { Bus, Phone } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { hhmm, type Transport } from '@/lib/api'
-import { Screen, Loading, Alert, Empty, Panel, Section, Row, Chip, useColors, Text } from '@/components/ui'
+import { Screen, Loading, ErrorState, Empty, Panel, Section, Row, Chip, useColors, Text } from '@/components/ui'
+import { openUrl } from '@/lib/open-url'
 
 export default function TransportPage() {
   const { student } = useSession()
@@ -24,9 +25,9 @@ export default function TransportPage() {
   }
   if (error) {
     return (
-      <Screen>
+      <Screen refreshing={refreshing} onRefresh={refresh}>
         <Stack.Screen options={{ title: 'Transport' }} />
-        <Alert>{String(error)}</Alert>
+        <ErrorState message={error} onRetry={refresh} busy={refreshing} />
       </Screen>
     )
   }
@@ -106,7 +107,7 @@ export default function TransportPage() {
                       testID={`call-${c.role.toLowerCase()}`}
                       accessibilityRole="button"
                       accessibilityLabel={`Call ${c.role} ${c.name}`}
-                      onPress={() => Linking.openURL(`tel:${c.phone}`)}
+                      onPress={() => void openUrl(`tel:${c.phone}`)}
                       className="h-9 w-9 items-center justify-center rounded-full bg-success-soft"
                     >
                       <Phone size={16} color={colors.success} />

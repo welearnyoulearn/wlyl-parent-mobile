@@ -33,7 +33,7 @@ export default function FeesScreen() {
   const [picked, setPicked] = useState<string | null>(null)
   const shownYear = picked ?? year
   const path = student ? `/api/parent/fees?school_id=${student.school_id}&student_id=${student.id}${picked ? `&academic_year=${encodeURIComponent(picked)}` : ''}` : null
-  const { data, error, loading, refreshing, refresh } = useApi<Fees>(path)
+  const { data, error, status, loading, refreshing, refresh } = useApi<Fees>(path)
   const years = useApi<AcademicYear[]>(student ? `/api/academic-years?school_id=${student.school_id}` : null)
 
   const [tab, setTab] = useState<'dues' | 'payments' | 'all'>('dues')
@@ -67,7 +67,7 @@ export default function FeesScreen() {
     return (
       <Screen refreshing={refreshing} onRefresh={refresh}>
         {yearPicker}
-        {error === 'Forbidden' || error.includes('403')
+        {status === 403
           ? <Alert tone="info">{t.fees.notEnabled}</Alert>
           : <ErrorState message={error} onRetry={refresh} busy={refreshing} />}
       </Screen>
@@ -103,7 +103,8 @@ export default function FeesScreen() {
       const html = receiptHtml(p, data!.payments, { school: me?.school_name ?? null, student: student.name, className: `${student.grade}-${student.section}` }, t)
       await shareReceipt(html, p.receipt_number)
     } catch (e) {
-      setReceiptError(e instanceof Error ? e.message : t.fees.receiptError)
+      console.warn('[receipt]', e)
+      setReceiptError(t.fees.receiptError)
     }
   }
 
