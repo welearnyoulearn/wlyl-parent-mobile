@@ -11,7 +11,7 @@ import * as Haptics from 'expo-haptics'
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context'
 import { useCSSVariable, useUniwind, withUniwind } from 'uniwind'
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Eye, EyeOff, Info, WifiOff, X, type LucideIcon } from 'lucide-react-native'
-import { initials } from '@/lib/api'
+import { calendarDate, initials } from '@/lib/api'
 import { isConnectionKey, plainKey } from '@/lib/network'
 import { useT, type Strings } from '@/lib/i18n'
 import { useSession, type Lang, type ThemePref } from '@/stores/session'
@@ -258,11 +258,11 @@ export function IconBadge({ icon: Icon, tint = 'muted', size = 36, round = false
 
 // A date set as type: the day large, the month small above. `tint` is accepted for older callers.
 export function DateBadge({ date }: { date: string; tint?: Exclude<Tint, 'muted'> }) {
-  const d = new Date(date)
+  const { date: d, timeZone } = calendarDate(date)
   return (
     <View className="w-10 shrink-0 items-center">
-      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short' })}</Text>
-      <Text className="text-xl font-bold leading-6 text-foreground">{d.getDate()}</Text>
+      <Text className="text-[11px] font-medium text-muted-foreground">{d.toLocaleString('en-IN', { month: 'short', timeZone })}</Text>
+      <Text className="text-xl font-bold leading-6 text-foreground">{d.toLocaleString('en-IN', { day: 'numeric', timeZone })}</Text>
     </View>
   )
 }
