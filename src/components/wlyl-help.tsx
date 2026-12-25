@@ -6,8 +6,9 @@ import { Pressable, TextInput, View, type TextInputProps } from 'react-native'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { BookOpen, ChevronRight, CircleCheck, Flag, MessageCircleQuestion, Search, Send, Ticket as TicketIcon } from 'lucide-react-native'
 import { create } from 'zustand'
-import { Button, FONTS, Text, useColors } from '@/components/ui'
+import { Button, FONTS, Text, useColors, useFriendlyError } from '@/components/ui'
 import { api } from '@/lib/api'
+import { plainText } from '@/lib/network'
 import { useApi } from '@/lib/use-api'
 import { categories, matchGuides, type Category, type HelpCopy, type HelpRole, type Status } from '@/lib/help-copy'
 
@@ -25,7 +26,7 @@ type Summary = { id: number; no: string; subject: string; category: Category; st
 type Detail = Summary & { description: string; messages: { id: number; from: 'user' | 'support'; name: string; body: string; created_at: string }[] }
 
 const post = <T,>(path: string, body: object) => api<T>(path, { method: 'POST', body: JSON.stringify(body) })
-const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
+const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? plainText(e.message) : fallback)
 const when = (iso: string) => {
   const d = new Date(iso)
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -89,7 +90,7 @@ function Input({ label, hint, tall = false, ...rest }: TextInputProps & { label:
     </View>
   )
 }
-const Problem = ({ text, testID }: { text: string; testID?: string }) => <View accessibilityRole="alert" testID={testID}><Panel><Text className="text-[15px] leading-[22px] text-foreground">{text}</Text></Panel></View>
+const Problem = ({ text, testID }: { text: string; testID?: string }) => <View accessibilityRole="alert" testID={testID}><Panel><Text className="text-[15px] leading-[22px] text-foreground">{useFriendlyError()(text)}</Text></Panel></View>
 const Busy = ({ text }: { text: string }) => <View className="items-center py-10"><Text className="text-[15px] text-muted-foreground">{text}</Text></View>
 const Badge = ({ text, testID }: { text: string; testID?: string }) => <View className="self-start rounded-full bg-primary-soft px-2.5 py-1"><Text testID={testID} className="text-[12.5px] font-bold text-primary">{text}</Text></View>
 

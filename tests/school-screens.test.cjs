@@ -35,6 +35,7 @@ function Primitive({ children, title, hint, label }) {
 }
 // Hooks (useColors, ...) return an empty object; everything else renders as a plain element.
 const primitives = new Proxy({}, { get: (_, name) => String(name).startsWith('use') ? () => ({}) : Primitive })
+let network
 function compile(relative, overrides = {}) {
   const filename = path.join(root, relative)
   const source = process.env.SCREEN_TEST_REF
@@ -48,7 +49,7 @@ function compile(relative, overrides = {}) {
   const mod = new Module(filename, module)
   mod.filename = filename
   mod.paths = Module._nodeModulePaths(path.dirname(filename))
-  mod.require = name => Object.hasOwn(overrides, name) ? overrides[name] : require(name)
+  mod.require = name => Object.hasOwn(overrides, name) ? overrides[name] : /^(\.|@\/lib)\/network$/.test(name) ? network ??= compile('src/lib/network.ts') : require(name)
   mod._compile(code, filename)
   return mod.exports
 }
@@ -57,7 +58,7 @@ const t = compile('src/lib/i18n.ts', { '@/stores/session': { useSession: () => (
 const notices = compile('src/lib/notices.ts', { '@/lib/api': api, '@/lib/request-cache': compile('src/lib/request-cache.ts') })
 const chatLib = compile('src/lib/chat.ts')
 function render(screen, data = responses, has = f => f !== 'timetable') {
-  const monthCalendar = compile('src/components/month-calendar.tsx', { 'react-native': primitives, 'lucide-react-native': primitives, '@/components/ui': primitives, '@/lib/i18n': { useT: () => t } })
+  const monthCalendar = compile('src/components/month-calendar.tsx', { '@/lib/api': api, 'react-native': primitives, 'lucide-react-native': primitives, '@/components/ui': primitives, '@/lib/i18n': { useT: () => t } })
   const session = { useSession: () => ({ student, children: [student], selectChild() {}, year: null, has }) }
   const useApi = url => ({ data: url ? data[url.split('?')[0]] : null, error: null, status: null, loading: false, refreshing: false, refresh() {} })
   const noticeUi = compile('src/components/notices.tsx', {
@@ -72,7 +73,7 @@ function render(screen, data = responses, has = f => f !== 'timetable') {
     '@/components/ui': primitives, '@/components/class-loading': { ClassLoading: Primitive }, '@/components/quick-links': { QuickLinks: Primitive },
     '@/stores/session': session,
     '@/components/pay-sheet': { PaySheet: Primitive }, '@/lib/receipt': { receiptHtml() {}, shareReceipt() {} },
-    '@/lib/api': api, '@/lib/books': { isDownloaded: () => false }, '@/lib/i18n': { useT: () => t },
+    '@/lib/open-url': { openUrl() {} }, '@/lib/api': api, '@/lib/books': { isDownloaded: () => false }, '@/lib/i18n': { useT: () => t },
     '@/lib/use-api': { useApi }, '@/lib/chat': chatLib,
   }).default
   return renderToStaticMarkup(React.createElement(Component))
@@ -110,7 +111,8 @@ test('A month with no marked sessions renders an empty state and no false percen
   assert.doesNotMatch(html, /NaN|0%/)
 })
 
-const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+// Exam dates are India's: the screen counts days from India's today, whatever the machine's time zone.
+const iso = n => new Date(Date.now() + 330 * 60_000 + n * 86_400_000).toISOString().slice(0, 10)
 const exam = (id, exam_date, extra = {}) => ({ id, exam_name: `Exam ${id}`, exam_type: 'mid_term', exam_date, status: 'scheduled',
   subjects: ['Maths', 'Science', 'English'], total_subjects: 3, start_time: null, end_time: null, duration_minutes: null, room: null, ...extra })
 test('Exams shows today\'s exam countdown, the next 60 days and completed exams from the calendar', () => {

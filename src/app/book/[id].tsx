@@ -7,6 +7,7 @@ import { BookOpen, RotateCw, Trash2 } from 'lucide-react-native'
 import { downloadBook, deleteBook, isDownloaded, readerUri, libraryDirUri } from '@/lib/books'
 import { Screen, ErrorState, SafeAreaView, Loading, Bar, ConfirmDialog, IconTile, useColors, Text } from '@/components/ui'
 import { useT } from '@/lib/i18n'
+import { isConnectionKey, plainKey } from '@/lib/network'
 
 // Error markers translated at render time (the download effect must not re-run on a language switch).
 const NO_LINK = '\u0000no-link'
@@ -46,7 +47,7 @@ export default function BookScreen() {
         const reader = await readerUri(id)
         if (!abort.signal.aborted) setUri(reader)
       } catch (e) {
-        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : FAILED)
+        if (!abort.signal.aborted) setError(e instanceof Error && (e.message === NO_LINK || isConnectionKey(plainKey(e.message))) ? e.message : FAILED)
       }
     })()
     // Leaving the screen cancels an unfinished download.
@@ -79,7 +80,7 @@ export default function BookScreen() {
       title={t.book.removeTitle}
       message={t.book.removeMessage}
       confirmLabel={t.book.remove}
-      onConfirm={() => { setConfirming(false); deleteBook(id); router.back() }}
+      onConfirm={() => { setConfirming(false); try { deleteBook(id) } catch { /* it stays on the phone; the next download replaces it */ } router.back() }}
       onCancel={() => setConfirming(false)}
       testID="book-delete-confirm"
     />
@@ -90,7 +91,7 @@ export default function BookScreen() {
       <>
         {header}
         <Screen>
-          <ErrorState message={t.book.downloadErrorPrefix(error === NO_LINK ? t.book.noLink : error === FAILED ? t.book.downloadFailed : error)}
+          <ErrorState message={error === NO_LINK || error === FAILED ? t.book.downloadErrorPrefix(error === NO_LINK ? t.book.noLink : t.ui.network.generic) : error}
             onRetry={error === NO_LINK ? undefined : () => setAttempt(a => a + 1)} />
         </Screen>
       </>
@@ -134,6 +135,7 @@ export default function BookScreen() {
         onShouldStartLoadWithRequest={req => req.url.startsWith('file://') || req.url.startsWith('about:')}
         setSupportMultipleWindows={false}
         webviewDebuggingEnabled={__DEV__}
+        onError={() => { setUri(null); setError(FAILED) }}
         startInLoadingState
         renderLoading={() => <View className="absolute inset-0 bg-muted"><Loading label={t.book.openingBook} /></View>}
         style={{ flex: 1, backgroundColor: c.muted }}

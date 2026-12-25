@@ -3,15 +3,16 @@ import { Pressable, View } from 'react-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { Panel, useColors, Text } from '@/components/ui'
 import { useT } from '@/lib/i18n'
+import { istToday } from '@/lib/api'
 
 // Shared month grid for the School Calendar and Exam Calendar screens, ported
 // from the web app's SchoolCalendarView/TestCalendar month grids.
 
 const CELL_WIDTH = `${100 / 7}%`
 
+// "Today" is the school's day in India, not the phone's.
 export function todayISO(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return istToday()
 }
 
 export function shiftMonth(month: string, delta: number): string {

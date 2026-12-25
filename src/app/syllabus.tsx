@@ -84,13 +84,14 @@ export default function SyllabusScreen() {
                     disabled={s.total === 0}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: isOpen, disabled: s.total === 0 }}
-                    accessibilityLabel={`${s.subject}, ${s.total > 0 ? `${s.completion_pct}%, ${t.syllabus.topicsTaught(s.covered, s.total)}` : t.syllabus.emptyTitle}`}
+                    accessibilityLabel={`${s.subject}, ${s.total > 0 ? `${t.syllabus.pctByChapter(s.completion_pct)}, ${t.syllabus.topicsTaught(s.covered, s.total)}` : t.syllabus.emptyTitle}`}
                     testID={`syllabus-subject-${slug}`}
                     className={`gap-2 p-4 ${s.total === 0 ? 'opacity-60' : 'active:bg-muted'}`}
                   >
                     <View className="flex-row items-center gap-2">
                       <Text className="flex-1 text-[15px] font-semibold text-foreground" numberOfLines={1}>{s.subject}</Text>
-                      {s.total > 0 && <Text className="text-sm font-bold text-primary">{s.completion_pct}%</Text>}
+                      {/* completion_pct weights each chapter equally, so it can differ from topics taught ÷ topics: say so. */}
+                      {s.total > 0 && <Text className="text-sm font-bold text-primary">{t.syllabus.pctByChapter(s.completion_pct)}</Text>}
                       {s.total > 0 && (
                         <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}>
                           <ChevronDown size={18} color={c.mutedForeground} />
