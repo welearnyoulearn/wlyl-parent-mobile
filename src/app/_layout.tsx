@@ -10,6 +10,7 @@ import {
   useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans'
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold'
 import { FONTS, useColors } from '@/components/ui'
 import { PlanLocked } from '@/components/plan-locked'
 import { LaunchOverlay } from '@/components/launch-screen'
@@ -54,6 +55,7 @@ function useLaunch(fontsReady: boolean) {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+    BricolageGrotesque_700Bold,
   })
   const { revealed, ready } = useLaunch(fontsLoaded || !!fontError)
   const c = useColors()
@@ -68,9 +70,9 @@ export default function RootLayout() {
       <Stack screenOptions={{
         headerStyle: { backgroundColor: c.background },
         headerTintColor: c.foreground,
-        headerTitleStyle: { fontFamily: FONTS.bold, fontSize: 17 },
+        headerTitleStyle: { fontFamily: FONTS.display, fontSize: 18 },
         headerLargeTitle: true,
-        headerLargeTitleStyle: { fontFamily: FONTS.extrabold },
+        headerLargeTitleStyle: { fontFamily: FONTS.display },
         headerLargeTitleShadowVisible: false,
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',

@@ -71,7 +71,7 @@ export default function LoginScreen() {
     <AuthShell brand title={firstName ? t.login.welcomeName(firstName) : t.appName} subtitle={t.login.tagline} testID="login-screen">
       {!last && (
         <View className="gap-1">
-          <Text className="text-[22px] font-bold tracking-tight text-foreground">{t.login.welcome}</Text>
+          <Text className="font-display text-[22px] leading-7 text-foreground">{t.login.welcome}</Text>
           <Text className="text-[15px] leading-5 text-muted-foreground">{t.login.subtitle}</Text>
         </View>
       )}

@@ -78,7 +78,7 @@ export default function ForgotPasswordScreen() {
         </View>
 
         {/* The three things to do, numbered, so nobody wonders what happens next. */}
-        <View className="gap-3 rounded-2xl bg-card p-4 dark:border dark:border-border">
+        <View className="gap-3 rounded-2xl border border-border bg-card p-4">
           <Text className="text-[13px] font-semibold text-muted-foreground">{t.forgotPassword.nextSteps}</Text>
           {steps.map((s, i) => (
             <View key={i} className="flex-row items-center gap-3">

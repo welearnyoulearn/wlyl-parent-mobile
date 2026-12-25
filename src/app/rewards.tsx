@@ -40,7 +40,7 @@ export default function RewardsPage() {
         <View className="flex-row gap-3">
           <Panel className="flex-1 bg-amber-50 p-4">
             <Star size={20} color="#f59e0b" />
-            <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground" testID="rewards-total">
+            <Text className="mt-1 font-display text-3xl text-foreground" testID="rewards-total">
               {data.total_points}
             </Text>
             <Text className="text-[11px] text-muted-foreground">
@@ -49,7 +49,7 @@ export default function RewardsPage() {
           </Panel>
           <Panel className="flex-1 bg-orange-50 p-4">
             <Flame size={20} color="#f97316" />
-            <Text className="mt-1 text-3xl font-bold tracking-tight text-foreground">
+            <Text className="mt-1 font-display text-3xl text-foreground">
               {data.streak.current_streak}
             </Text>
             <Text className="text-[11px] text-muted-foreground">

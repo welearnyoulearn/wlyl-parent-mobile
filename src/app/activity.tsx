@@ -56,15 +56,15 @@ export default function ActivityPage() {
       <View className="space-y-5">
         <Panel className="flex-row flex-wrap justify-between p-4">
           <View className="w-1/3 items-center">
-            <Text className="text-2xl font-bold text-foreground" testID="activity-days">{data.active_days}</Text>
+            <Text className="font-display text-2xl text-foreground" testID="activity-days">{data.active_days}</Text>
             <Text className="text-[11px] text-muted-foreground">active days</Text>
           </View>
           <View className="w-1/3 items-center">
-            <Text className="text-2xl font-bold text-foreground">{data.sessions}</Text>
+            <Text className="font-display text-2xl text-foreground">{data.sessions}</Text>
             <Text className="text-[11px] text-muted-foreground">sessions</Text>
           </View>
           <View className="w-1/3 items-center">
-            <Text className="text-2xl font-bold text-foreground">{duration(data.seconds)}</Text>
+            <Text className="font-display text-2xl text-foreground">{duration(data.seconds)}</Text>
             <Text className="text-[11px] text-muted-foreground">time spent</Text>
           </View>
           <View className="mt-2 w-full items-center">

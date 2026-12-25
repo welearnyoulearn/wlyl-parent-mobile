@@ -16,7 +16,7 @@ const ICONS: Record<string, LucideIcon> = { index: House, attendance: CalendarCh
 // Tab → the school feature that must be switched on for it to show.
 const FEATURE: Record<string, string> = { attendance: 'attendance', fees: 'fee-management', exams: 'exam-marks' }
 
-// One tab: the icon springs up a touch when it becomes active (skipped under reduced motion).
+// One tab: a pill springs open behind the icon when it becomes active (skipped under reduced motion).
 function TabButton({ label, Icon, focused, testID, onPress, onLongPress }: {
   label: string; Icon: LucideIcon; focused: boolean; testID?: string; onPress: () => void; onLongPress: () => void
 }) {
@@ -26,15 +26,19 @@ function TabButton({ label, Icon, focused, testID, onPress, onLongPress }: {
   useEffect(() => {
     lift.set(reduce ? (focused ? 1 : 0) : withSpring(focused ? 1 : 0, { damping: 14, stiffness: 220 }))
   }, [focused, reduce, lift])
-  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * lift.get() }, { scale: 1 + 0.06 * lift.get() }] }))
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.04 * lift.get() }] }))
+  // A soft pill opens behind the active icon, so the current tab is marked by shape as well as colour.
+  const pillStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, lift.get()), transform: [{ scaleX: 0.6 + 0.4 * lift.get() }] }))
   return (
     <Pressable testID={testID} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label}
-      onPress={onPress} onLongPress={onLongPress} className="min-h-[52px] flex-1 items-center justify-center gap-0.5 active:opacity-60">
-      {focused && <View className="absolute top-0 h-[3px] w-8 rounded-full bg-sun" />}
-      <Animated.View style={iconStyle}>
-        <Icon size={24} color={focused ? c.primary : c.mutedForeground} strokeWidth={focused ? 2.2 : 1.8} />
-      </Animated.View>
-      <Text numberOfLines={1} className={`text-[11px] ${focused ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>{label}</Text>
+      onPress={onPress} onLongPress={onLongPress} className="min-h-[54px] flex-1 items-center justify-center gap-0.5 active:opacity-60">
+      <View className="h-8 w-14 items-center justify-center">
+        <Animated.View style={[{ position: 'absolute', inset: 0, borderRadius: 16, backgroundColor: c.primarySoft }, pillStyle]} />
+        <Animated.View style={iconStyle}>
+          <Icon size={22} color={focused ? c.primary : c.mutedForeground} strokeWidth={focused ? 2.2 : 1.8} />
+        </Animated.View>
+      </View>
+      <Text numberOfLines={1} className={`text-[11px] ${focused ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{label}</Text>
     </Pressable>
   )
 }
@@ -125,7 +129,7 @@ export default function TabsLayout() {
         <BrandBackdrop />
         <BrandMark size={88} />
         <View className="items-center gap-4">
-          <Text className="text-2xl font-extrabold tracking-tight text-on-brand">{t.appName}</Text>
+          <Text className="font-display text-2xl text-on-brand">{t.appName}</Text>
           <ActivityIndicator color={c.onBrand} accessibilityLabel={t.layout.loadingAccount} />
         </View>
       </View>

@@ -255,7 +255,7 @@ function NewTicket({ role, copy, Shell }: View1) {
     <Shell title={copy.raise} testID="ticket-created">
       <Panel className="items-center gap-2 py-8">
         <Text className="text-lg font-extrabold text-foreground">{copy.gotIt}</Text>
-        <Text selectable testID="ticket-number" className="text-3xl font-extrabold text-primary">{made.no}</Text>
+        <Text selectable testID="ticket-number" className="font-display text-3xl text-primary">{made.no}</Text>
         <Text className="text-center text-[15px] leading-[22px] text-muted-foreground">{copy.gotItHint}</Text>
       </Panel>
       <Button label={copy.seeTicket} onPress={() => go({ view: 'ticket', id: String(made.id) }, true)} testID="ticket-see" />

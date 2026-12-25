@@ -1,15 +1,15 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState } from 'react'
 import { ClassLoading } from '@/components/class-loading'
 import { Linking, Pressable, View } from 'react-native'
 import { useIsFocused, useRouter } from 'expo-router'
-import { ChevronRight, GraduationCap, Phone } from 'lucide-react-native'
+import { CalendarCheck, ChevronRight, GraduationCap, Phone, Wallet, type LucideIcon } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { day, inr, longDay, telHref, type DailyReport, type SchoolCalendar, type SchoolContacts, type Fees, type Summary } from '@/lib/api'
 import { localised, pickPopupNotices } from '@/lib/notices'
 import { NoticeModal, NoticeRow, useNotices } from '@/components/notices'
 import { QuickLinks } from '@/components/quick-links'
-import { Screen, Panel, Section, Divider, Alert, Empty, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors } from '@/components/ui'
+import { Screen, Panel, PressableScale, Section, Divider, Alert, Empty, IconTile, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors, type Tone } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
 
 // Home answers one question: what does this child need from me today?
@@ -20,20 +20,18 @@ function daysUntil(d: string, t: Strings) {
   return n <= 0 ? t.today : n === 1 ? t.tomorrow : t.exams.inDays(n)
 }
 
-// One tile of the glance row, tinted in its area's colour: a figure and what it is. Tap to open the detail.
-function Glance({ label, value, hint, tone = 'text-foreground', bg, onPress, testID, children }: {
-  label: string; value: string; hint?: string; tone?: string; bg: string; onPress: () => void; testID: string; children?: ReactNode
+// One tile of the glance row: its area's icon, a figure and what it is. Tap to open the detail.
+function Glance({ label, value, hint, tone = 'text-foreground', icon, tile, onPress, testID }: {
+  label: string; value: string; hint?: string; tone?: string; icon: LucideIcon; tile: Tone; onPress: () => void; testID: string
 }) {
   return (
-    <Pressable onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
-      className={`flex-1 gap-1 rounded-2xl px-3 py-3.5 active:opacity-75 ${bg}`}>
-      <Text className="text-xs font-medium text-foreground/70" numberOfLines={1}>{label}</Text>
-      <View className="flex-row items-center gap-1.5">
-        {children}
-        <Text className={`shrink text-xl font-bold tracking-tight ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      </View>
-      {hint ? <Text className="text-xs text-foreground/60" numberOfLines={1}>{hint}</Text> : null}
-    </Pressable>
+    <PressableScale containerClassName="flex-1" onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
+      className="gap-0.5 rounded-2xl border border-border bg-card px-3 pb-3 pt-3 active:bg-muted">
+      <View className="mb-2"><IconTile icon={icon} tone={tile} /></View>
+      <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>{label}</Text>
+      <Text className={`font-display text-[17px] leading-6 ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {hint ? <Text className="text-xs text-muted-foreground" numberOfLines={1}>{hint}</Text> : null}
+    </PressableScale>
   )
 }
 
@@ -115,19 +113,16 @@ export default function HomePage() {
         {glance > 0 && (
           <View className="flex-row gap-2" testID="home-glance">
             {has('attendance') && (
-              <Glance label={t.home.attendance} testID="tile-attendance" bg="bg-primary-soft" tone="text-primary" onPress={() => router.push('/attendance')}
-                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub}>
-                {summary ? <Ring pct={attendancePct} size={18} stroke={3} /> : <Skeleton className="size-[18px] rounded-full" />}
-              </Glance>
+              <Glance label={t.home.attendance} testID="tile-attendance" icon={CalendarCheck} tile="teal" onPress={() => router.push('/attendance')}
+                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub} />
             )}
             {has('fee-management') && (
-              <Glance label={t.home.feesDue} testID="tile-fees" onPress={() => router.push('/fees')}
-                value={fees ? inr(fees.total_outstanding) : '—'} tone={fees && fees.overdue_count > 0 ? 'text-danger' : 'text-success'}
-                bg={fees && fees.overdue_count > 0 ? 'bg-danger-soft' : 'bg-success-soft'}
+              <Glance label={t.home.feesDue} testID="tile-fees" icon={Wallet} tile={fees && fees.overdue_count > 0 ? 'red' : 'green'} onPress={() => router.push('/fees')}
+                value={fees ? inr(fees.total_outstanding) : '—'} tone={fees && fees.overdue_count > 0 ? 'text-danger' : 'text-foreground'}
                 hint={fees && fees.total_outstanding === 0 ? t.home.feesClear : t.home.tapToPay} />
             )}
             {has('exam-marks') && (
-              <Glance label={t.home.nextExam} testID="tile-next-exam" bg="bg-accent-soft" tone="text-accent" onPress={() => router.push('/exams')}
+              <Glance label={t.home.nextExam} testID="tile-next-exam" icon={GraduationCap} tile="violet" onPress={() => router.push('/exams')}
                 value={nextExam ? daysUntil(nextExam.exam_date, t) : '—'} hint={nextExam ? nextExam.exam_name : t.home.noUpcoming} />
             )}
           </View>

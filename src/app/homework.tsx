@@ -84,15 +84,15 @@ export default function HomeworkPage() {
           <>
             <Panel className="flex-row p-4">
               <View className="flex-1 items-center">
-                <Text className="text-2xl font-bold text-foreground">{pending.length}</Text>
+                <Text className="font-display text-2xl text-foreground">{pending.length}</Text>
                 <Text className="text-[11px] text-muted-foreground">To do</Text>
               </View>
               <View className="flex-1 items-center">
-                <Text className={`text-2xl font-bold ${overdue ? 'text-danger' : 'text-foreground'}`}>{overdue}</Text>
+                <Text className={`font-display text-2xl ${overdue ? 'text-danger' : 'text-foreground'}`}>{overdue}</Text>
                 <Text className="text-[11px] text-muted-foreground">Overdue</Text>
               </View>
               <View className="flex-1 items-center">
-                <Text className="text-2xl font-bold text-success">{finished.length}</Text>
+                <Text className="font-display text-2xl text-success">{finished.length}</Text>
                 <Text className="text-[11px] text-muted-foreground">Done</Text>
               </View>
             </Panel>

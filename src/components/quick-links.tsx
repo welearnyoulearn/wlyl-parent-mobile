@@ -48,7 +48,7 @@ export function QuickLinks() {
   const has = useSession(s => s.has)
   const t = useT()
   return (
-    <View className="flex-row flex-wrap rounded-2xl bg-card px-1 py-1.5 dark:border dark:border-border" accessibilityLabel={t.quickLinks.title}>
+    <View className="flex-row flex-wrap rounded-2xl border border-border bg-card px-1 py-1.5" accessibilityLabel={t.quickLinks.title}>
       {[...CHILD_LINKS, ...SCHOOL_LINKS].filter(l => !l.hideWhenOff || !l.feature || has(l.feature)).map(l => {
         const on = !l.feature || has(l.feature)
         return <Tile key={l.id} id={l.id} label={l.label(t)} icon={l.icon} tint={l.tint} onPress={on ? () => router.push(l.route) : undefined} />

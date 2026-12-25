@@ -31,7 +31,7 @@ export default function ProfileScreen() {
       <Screen testID="profile-screen">
         <FadeInView>
           <Panel className="items-center gap-2 px-5 py-7">
-            <Avatar name={me.name ?? '?'} className="size-20 bg-primary" textClassName="text-2xl text-primary-foreground" />
+            <Avatar name={me.name ?? '?'} className="size-20 bg-brand" textClassName="text-2xl text-white" />
             <Text className="mt-1 text-center text-xl font-extrabold tracking-tight text-foreground" numberOfLines={2}>{me.name ?? t.profile.none}</Text>
             <Text className="text-center text-sm text-muted-foreground" numberOfLines={1}>{me.school_name ?? t.profile.schoolFallback}</Text>
           </Panel>
