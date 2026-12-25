@@ -7,7 +7,7 @@
    @theme registers the names for Tailwind; the @variant blocks give each theme its values.
    Identity: a calm, airy neutral canvas; WLYL rose (#B5365A) on brand surfaces (header, sign-in, launch),
    teal for actions and selected states, a warm yellow for small highlights;
-   deep "ink" for money and emphasis; violet for exams; warm, readable status colours. */
+   deep "ink" for money and emphasis; indigo for exams; warm, readable status colours. */
 @theme {
   --color-brand: #b5365a;
   --color-brand-deep: #8f2847;
@@ -18,8 +18,8 @@
   --color-primary: #0d7d76;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #e3f3f1;
-  --color-accent: #6544d6;
-  --color-accent-soft: #efeafd;
+  --color-accent: #4a4fa3;
+  --color-accent-soft: #ecedf9;
   --color-sun: #f5a623;
   --color-sun-soft: #fff3d6;
 
@@ -62,8 +62,8 @@
       --color-primary: #0d7d76;
       --color-primary-foreground: #ffffff;
       --color-primary-soft: #e3f3f1;
-      --color-accent: #6544d6;
-      --color-accent-soft: #efeafd;
+      --color-accent: #4a4fa3;
+      --color-accent-soft: #ecedf9;
       --color-sun: #f5a623;
       --color-sun-soft: #fff3d6;
 
@@ -105,8 +105,8 @@
       --color-primary: #3fc4b6;
       --color-primary-foreground: #03201c;
       --color-primary-soft: #102f2c;
-      --color-accent: #ab95ff;
-      --color-accent-soft: #241f40;
+      --color-accent: #aab0f7;
+      --color-accent-soft: #1f2340;
       --color-sun: #f7b84b;
       --color-sun-soft: #33270b;
 

@@ -1,15 +1,15 @@
-import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useRef, useState } from 'react'
 import { ClassLoading } from '@/components/class-loading'
 import { Pressable, View } from 'react-native'
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router'
-import { ChevronRight, GraduationCap, Phone } from 'lucide-react-native'
+import { CalendarCheck, ChevronRight, GraduationCap, Phone, Wallet, type LucideIcon } from 'lucide-react-native'
 import { useSession } from '@/stores/session'
 import { useApi } from '@/lib/use-api'
 import { day, daysBetween, inr, istToday, longDay, num, shiftDate, telHref, type DailyReport, type QuizDayStatus, type SchoolCalendar, type SchoolContacts, type Fees, type Summary } from '@/lib/api'
 import { localised, pickPopupNotices } from '@/lib/notices'
 import { NoticeModal, NoticeRow, useNotices } from '@/components/notices'
 import { QuickLinks } from '@/components/quick-links'
-import { Screen, Panel, Section, Divider, Alert, Empty, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors } from '@/components/ui'
+import { Screen, Panel, PressableScale, Section, Divider, Alert, Empty, IconTile, Ring, Skeleton, ScreenSkeleton, FadeInView, DateBadge, Text, useColors, type Tone } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
 import { openUrl } from '@/lib/open-url'
 
@@ -25,27 +25,25 @@ function daysUntil(d: string, t: Strings) {
 // Quiz states where the parent has something to do; a finished, closed or not-yet-open quiz needs nothing.
 const QUIZ_NEEDS_PARENT: QuizDayStatus[] = ['missed', 'in_progress', 'not_started']
 
-// One tile of the glance row, tinted in its area's colour: a figure and what it is. Tap to open the detail.
-function Glance({ label, value, hint, tone = 'text-foreground', bg, onPress, testID, children }: {
-  label: string; value: string; hint?: string; tone?: string; bg: string; onPress: () => void; testID: string; children?: ReactNode
+// One tile of the glance row: its area's icon, a figure and what it is. Tap to open the detail.
+function Glance({ label, value, hint, tone = 'text-foreground', icon, tile, onPress, testID }: {
+  label: string; value: string; hint?: string; tone?: string; icon: LucideIcon; tile: Tone; onPress: () => void; testID: string
 }) {
   return (
-    <Pressable onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
-      className={`flex-1 gap-1 rounded-2xl px-3 py-3.5 active:opacity-75 ${bg}`}>
-      <Text className="text-xs font-medium text-foreground/70" numberOfLines={1}>{label}</Text>
-      <View className="flex-row items-center gap-1.5">
-        {children}
-        <Text className={`shrink text-xl font-bold tracking-tight ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      </View>
-      {hint ? <Text className="text-xs text-foreground/60" numberOfLines={1}>{hint}</Text> : null}
-    </Pressable>
+    <PressableScale containerClassName="flex-1" onPress={onPress} testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${value}${hint ? `, ${hint}` : ''}`}
+      className="gap-0.5 rounded-2xl border border-border bg-card px-3 pb-3 pt-3 active:bg-muted">
+      <View className="mb-2"><IconTile icon={icon} tone={tile} /></View>
+      <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>{label}</Text>
+      <Text className={`font-display text-[17px] leading-6 ${tone}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {hint ? <Text className="text-xs text-muted-foreground" numberOfLines={1}>{hint}</Text> : null}
+    </PressableScale>
   )
 }
 
 const FEE_TONE = {
-  ok: { fg: 'text-success', bg: 'bg-success-soft' }, overdue: { fg: 'text-danger', bg: 'bg-danger-soft' },
-  earlier: { fg: 'text-warning', bg: 'bg-warning-soft' }, none: { fg: 'text-foreground', bg: 'bg-muted' },
-}
+  ok: { fg: 'text-success', tile: 'green' }, overdue: { fg: 'text-danger', tile: 'red' },
+  earlier: { fg: 'text-warning', tile: 'amber' }, none: { fg: 'text-foreground', tile: 'muted' },
+} as const
 const DOT = { red: 'bg-danger-graphic', amber: 'bg-warning-graphic', violet: 'bg-accent', teal: 'bg-primary' } as const
 type Task = { key: string; dot: keyof typeof DOT; title: string; hint: string; onPress: () => void }
 
@@ -142,18 +140,15 @@ export default function HomePage() {
         {glance > 0 && (
           <View className="flex-row gap-2" testID="home-glance">
             {has('attendance') && (
-              <Glance label={t.home.attendance} testID="tile-attendance" bg="bg-primary-soft" tone="text-primary" onPress={() => router.push('/attendance')}
-                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub}>
-                {summary ? <Ring pct={attendancePct} size={18} stroke={3} /> : <Skeleton className="size-[18px] rounded-full" />}
-              </Glance>
+              <Glance label={t.home.attendance} testID="tile-attendance" icon={CalendarCheck} tile="teal" onPress={() => router.push('/attendance')}
+                value={attendancePct === null ? '—' : `${Math.round(attendancePct)}%`} hint={t.home.attendanceSub} />
             )}
             {has('fee-management') && (
-              <Glance label={t.home.feesOutstanding} testID="tile-fees" onPress={() => router.push('/fees')}
-                value={fees && !noFees ? inr(fees.total_outstanding) : '—'} tone={feeTone.fg} bg={feeTone.bg}
-                hint={feeHint} />
+              <Glance label={t.home.feesOutstanding} testID="tile-fees" icon={Wallet} tile={feeTone.tile} onPress={() => router.push('/fees')}
+                value={fees && !noFees ? inr(fees.total_outstanding) : '—'} tone={feeTone.fg} hint={feeHint} />
             )}
             {has('exam-marks') && (
-              <Glance label={t.home.nextExam} testID="tile-next-exam" bg="bg-accent-soft" tone="text-accent" onPress={() => router.push('/exams')}
+              <Glance label={t.home.nextExam} testID="tile-next-exam" icon={GraduationCap} tile="violet" onPress={() => router.push('/exams')}
                 value={nextExam ? daysUntil(nextExam.exam_date, t) : '—'} hint={nextExam ? nextExam.exam_name : summary ? t.home.noUpcoming : undefined} />
             )}
           </View>

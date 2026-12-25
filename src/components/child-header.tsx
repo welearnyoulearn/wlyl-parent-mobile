@@ -9,7 +9,7 @@ import { useApi } from '@/lib/use-api'
 import { onNotificationReceived } from '@/lib/push'
 import { num, type Fees, type Notification, type Summary } from '@/lib/api'
 import { childColor } from '@/lib/child-colors'
-import { Avatar, Divider, Sheet, Text, haptic, useColors } from '@/components/ui'
+import { Avatar, BrandRings, Divider, Sheet, SheetEdge, Text, haptic, useColors } from '@/components/ui'
 import { useT, type Strings } from '@/lib/i18n'
 
 export function greeting(t: Strings) {
@@ -89,7 +89,8 @@ export function TabHeader({ title, home = false }: { title: string; home?: boole
   const openSwitcher = many ? () => { haptic.select(); setSwitching(true) } : undefined
 
   return (
-    <View style={{ paddingTop: insets.top + 6 }} className="bg-brand pb-2">
+    <View style={{ paddingTop: insets.top + 6 }} className="bg-brand">
+      <BrandRings />
       {/* Light status bar over the rose, only while this tab is on screen. */}
       {focused && <StatusBar style="light" />}
       <View className="w-full max-w-2xl flex-row items-center gap-3 self-center px-4 pb-2 pt-1">
@@ -99,7 +100,7 @@ export function TabHeader({ title, home = false }: { title: string; home?: boole
             <>
               <View className="flex-row items-center gap-2">
                 {many && <View style={{ backgroundColor: color }} className="size-3 rounded-full border-2 border-white" />}
-                <Text className="shrink text-[28px] font-bold leading-9 tracking-tight text-on-brand" numberOfLines={1}>{student.name.split(' ')[0]}</Text>
+                <Text className="shrink font-display text-[28px] leading-9 text-on-brand" numberOfLines={1}>{student.name.split(' ')[0]}</Text>
                 {many && <ChevronDown size={20} color={c.onBrand} strokeWidth={2.2} />}
               </View>
               <Text className="text-[13px] text-on-brand/80" numberOfLines={1}>
@@ -108,7 +109,7 @@ export function TabHeader({ title, home = false }: { title: string; home?: boole
             </>
           ) : (
             <>
-              <Text className="text-[28px] font-bold leading-9 tracking-tight text-on-brand" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+              <Text className="font-display text-[28px] leading-9 text-on-brand" numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
               {student && (
                 <View className="flex-row items-center gap-1.5">
                   {many && <View style={{ backgroundColor: color }} className="size-2.5 rounded-full border border-white" />}
@@ -133,16 +134,17 @@ export function TabHeader({ title, home = false }: { title: string; home?: boole
         <View className="w-full max-w-2xl flex-row flex-wrap gap-2 self-center px-4 pt-1">
           {toSign > 0 && (
             <Pressable onPress={() => router.push('/exams')} testID="header-chip-results" accessibilityRole="button" hitSlop={8} className="rounded-full bg-white px-3 py-1 active:opacity-80">
-              <Text className="text-[13px] font-semibold text-danger">{t.header.resultsToSign(toSign)}</Text>
+              <Text className="text-[13px] font-semibold text-brand-deep">{t.header.resultsToSign(toSign)}</Text>
             </Pressable>
           )}
           {overdue > 0 && (
             <Pressable onPress={() => router.push('/fees')} testID="header-chip-fees" accessibilityRole="button" hitSlop={8} className="rounded-full bg-white px-3 py-1 active:opacity-80">
-              <Text className="text-[13px] font-semibold text-warning">{t.header.feeOverdue(overdue)}</Text>
+              <Text className="text-[13px] font-semibold text-brand-deep">{t.header.feeOverdue(overdue)}</Text>
             </Pressable>
           )}
         </View>
       )}
+      <SheetEdge />
       {switching && <ChildSheet onClose={() => setSwitching(false)} />}
     </View>
   )

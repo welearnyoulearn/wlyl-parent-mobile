@@ -52,7 +52,7 @@ export function QuickLinks() {
   const has = useHas()
   const t = useT()
   return (
-    <View className="flex-row flex-wrap rounded-2xl bg-card px-1 py-1.5 dark:border dark:border-border" accessibilityLabel={t.quickLinks.title}>
+    <View className="flex-row flex-wrap rounded-2xl border border-border bg-card px-1 py-1.5" accessibilityLabel={t.quickLinks.title}>
       {/* Features outside the school's plan are left out, not shown as Off. */}
       {[...CHILD_LINKS, ...SCHOOL_LINKS].filter(l => linkOn(l, has)).map(l => (
         <Tile key={l.id} id={l.id} label={l.label(t)} icon={l.icon} tint={l.tint} onPress={() => router.push(l.route)} />

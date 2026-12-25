@@ -59,7 +59,7 @@ export default function MarkSheetScreen() {
           <View className="flex-row items-center gap-5">
             <Ring pct={pct} size={104} stroke={10} failed={sheet.pass === false}>
               <View className="items-center justify-center">
-                <Text className="text-2xl font-bold tracking-tight text-foreground">{pct === null ? '—' : `${pct}%`}</Text>
+                <Text className="font-display text-2xl text-foreground">{pct === null ? '—' : `${pct}%`}</Text>
                 {sheet.grade && <Text className="text-xs font-medium text-muted-foreground">{t.exams.gradeChip(sheet.grade)}</Text>}
               </View>
             </Ring>

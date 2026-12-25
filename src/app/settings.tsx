@@ -126,7 +126,7 @@ export default function SettingsScreen() {
           <Pressable onPress={() => router.push('/profile')} testID="settings-profile-card" accessibilityRole="button"
             accessibilityLabel={`${me.name ?? ''}, ${t.screenTitles.profile}`}
             className="flex-row items-center gap-4 rounded-2xl border border-border bg-card p-4 active:bg-muted">
-            <Avatar name={me.name ?? '?'} className="size-14 bg-primary" textClassName="text-lg text-primary-foreground" />
+            <Avatar name={me.name ?? '?'} className="size-14 bg-brand" textClassName="text-lg text-white" />
             <View className="flex-1 gap-0.5">
               <Text className="text-lg font-extrabold tracking-tight text-foreground" numberOfLines={1}>{me.name}</Text>
               <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>{me.email ?? me.phone ?? me.school_name}</Text>

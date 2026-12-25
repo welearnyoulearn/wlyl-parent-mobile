@@ -7,7 +7,7 @@ function Crash({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
     <View className="flex-1 items-center justify-center gap-4 bg-background px-8" testID="error-boundary">
-      <Text accessibilityRole="header" className="text-center text-xl font-bold text-foreground">{t.ui.errorTitle}</Text>
+      <Text accessibilityRole="header" className="text-center font-display text-xl text-foreground">{t.ui.errorTitle}</Text>
       <Text className="text-center text-sm leading-5 text-muted-foreground">{t.ui.crashHint}</Text>
       <View className="w-full max-w-60"><Button label={t.tryAgain} onPress={onRetry} testID="error-boundary-retry" /></View>
     </View>

@@ -51,7 +51,7 @@ function Stat({ value, label, hint, valueClass = 'text-foreground', testID }: {
   return (
     <View className="flex-1 gap-0.5 px-4 py-3">
       <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>{label}</Text>
-      <Text testID={testID} className={`text-2xl font-bold tracking-tight ${valueClass}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text testID={testID} className={`font-display text-2xl ${valueClass}`} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       {hint ? <Text className="text-xs text-muted-foreground">{hint}</Text> : null}
     </View>
   )
