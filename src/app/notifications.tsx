@@ -43,8 +43,16 @@ function dataOf(n: Notification): Record<string, unknown> {
 
 // Where a tap goes: exam notices → exam calendar; results and sign-off reminders → that mark sheet;
 // quiz and doubt news → that child's Daily Report.
-function routeFor(n: Notification): Href | null {
-  switch (groupOf(n.type)) {
+// A screen the school's plan leaves out is not opened.
+const GROUP_FEATURE: Record<string, string> = {
+  exams: 'exam-marks', marks: 'exam-marks', learning: 'daily-quiz', chats: 'teacher-chat', fees: 'fee-management', attendance: 'attendance',
+}
+
+function routeFor(n: Notification, has: (feature: string) => boolean): Href | null {
+  const group = groupOf(n.type)
+  const feature = GROUP_FEATURE[group]
+  if (feature && !has(feature)) return null
+  switch (group) {
     case 'exams': return { pathname: '/exams', params: { tab: 'upcoming' } }
     case 'marks': {
       const examId = Number(dataOf(n).exam_id)
@@ -62,7 +70,7 @@ function routeFor(n: Notification): Href | null {
 }
 
 export default function NotificationsScreen() {
-  const { me, children, student, selectChild } = useSession()
+  const { me, children, student, selectChild, has } = useSession()
   const t = useT()
   const c = useColors()
   const router = useRouter()
@@ -86,7 +94,7 @@ export default function NotificationsScreen() {
   }, [me, tick])
 
   async function open(n: Notification) {
-    const href = routeFor(n)
+    const href = routeFor(n, has)
     if (href) {
       // Notifications are per parent; open the screen for the child it is about.
       const childId = Number(dataOf(n).student_id)

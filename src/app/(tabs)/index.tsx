@@ -60,7 +60,7 @@ export default function HomePage() {
 
   const { data: summary, error: er1, refreshing: r1, refresh: ref1 } = useApi<Summary>(q ? `/api/parent/child-summary?${q}` : null)
   const { data: feesData, error: er2, refreshing: r2, refresh: ref2 } = useApi<Fees>(student ? `/api/parent/fees?school_id=${student.school_id}&student_id=${student.id}` : null)
-  const notices = useNotices(student ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
+  const notices = useNotices(student && has('announcements') ? `/api/announcements?school_id=${student.school_id}&as=parent` : null)
   const { error: er4, refreshing: r4, refresh: ref4 } = notices
   // "Coming up" is the next 60 days from India's today (the year-only request dropped January in December).
   const todayIso = istToday()
